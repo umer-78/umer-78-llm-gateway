@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-scene="router">
+<html lang="en" data-scene="gateway" data-look="geist" data-hero="center" data-card="soft" data-motif="diag" data-backdrop="dust">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LLM Gateway · Umer Hashmi</title>
   <meta name="description" content="A self-healing LLM gateway that answered 92.2% of interactive requests through four minutes of scripted provider outages, against 74.4% calling one provider directly — replayed here second by second from the real benchmark.">
-  <meta name="theme-color" content="#047857">
+  <meta name="theme-color" content="#008830">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Umer Hashmi · projects">
   <meta property="og:title" content="LLM Gateway · Umer Hashmi">
@@ -16,10 +16,15 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;800&family=Geist+Mono:wght@400;600&display=swap" id="fx-fonts">
   <link rel="stylesheet" href="kit.css">
   <link rel="stylesheet" href="fx.css">
   <style>:root { --accent: #047857; --fx-2: #0ea5e9; --fx-3: #f59e0b; --on-accent: #fff; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #34d399; --on-accent: #06281d; } }</style>
+<style id="fx-look">:root[data-look] { --font: 'Geist', system-ui, -apple-system, "Segoe UI", sans-serif; --fx-display: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --fx-display-weight: 800; --fx-tracking: -0.04em; --fx-title-case: none; --fx-radius: 2px; --fx-hero-radius: 12px; --fx-control-radius: 4px; --accent: #008830; --accent-hover: #027329; --accent-soft: #e5f8e6; --accent-glow: rgb(0 136 48 / 0.16); --on-accent: #ffffff; --fx-2: #c85898; --fx-3: #1bafd6; --bg: #f4fbf5; --bg-elevated: #fbfefb; --surface: #fcfffd; --surface-2: #eef6ee; --surface-3: #e4eee5; --border: #d7e1d7; --border-strong: #bcc8bd; --line: #d7e1d7; }
+@media (prefers-color-scheme: dark) { :root[data-look]:not([data-theme="light"]) { --accent: #4bb15d; --accent-hover: #6ac277; --accent-soft: rgb(75 177 93 / 0.14); --accent-glow: rgb(75 177 93 / 0.2); --on-accent: #08150a; --fx-2: #f18ac2; --fx-3: #2cd1fe; --bg: #09120a; --bg-elevated: #0f1910; --surface: #121d13; --surface-2: #1a251b; --surface-3: #242f24; --border: #2a332b; --border-strong: #3c453c; --line: #2a332b; } }
+:root[data-look][data-theme="dark"] { --accent: #4bb15d; --accent-hover: #6ac277; --accent-soft: rgb(75 177 93 / 0.14); --accent-glow: rgb(75 177 93 / 0.2); --on-accent: #08150a; --fx-2: #f18ac2; --fx-3: #2cd1fe; --bg: #09120a; --bg-elevated: #0f1910; --surface: #121d13; --surface-2: #1a251b; --surface-3: #242f24; --border: #2a332b; --border-strong: #3c453c; --line: #2a332b; }</style>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js" data-fx>
+<link rel="modulepreload" href="fx3d.js" data-fx>
 </head>
 <body>
   <div class="wrap">
