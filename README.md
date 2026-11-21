@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/umer-78/umer-78-llm-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/umer-78/umer-78-llm-gateway/actions/workflows/ci.yml)
 
+[![LLM Gateway: the live demo](.github/preview.jpg)](https://umer-78.github.io/umer-78-llm-gateway/)
+
 **A self-healing LLM gateway that kept 92.2% of interactive requests answered through
 four minutes of scripted provider outages, against 74.4% when calling one provider
 directly, finished 100% of deferrable work, and attributed every dollar to a tenant and a

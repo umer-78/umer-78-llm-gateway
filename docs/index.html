@@ -25,6 +25,9 @@
 :root[data-look][data-theme="dark"] { --accent: #4bb15d; --accent-hover: #6ac277; --accent-soft: rgb(75 177 93 / 0.14); --accent-glow: rgb(75 177 93 / 0.2); --on-accent: #08150a; --fx-2: #f18ac2; --fx-3: #2cd1fe; --bg: #09120a; --bg-elevated: #0f1910; --surface: #121d13; --surface-2: #1a251b; --surface-3: #242f24; --border: #2a332b; --border-strong: #3c453c; --line: #2a332b; }</style>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js" data-fx>
 <link rel="modulepreload" href="fx3d.js" data-fx>
+<link rel="canonical" href="https://umer-78.github.io/umer-78-llm-gateway/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23008830'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>L</text></svg>">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "LLM Gateway · Umer Hashmi", "url": "https://umer-78.github.io/umer-78-llm-gateway/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Umer Hashmi", "url": "https://umer-78.github.io/"}, "description": "A self-healing LLM gateway that answered 92.2% of interactive requests through four minutes of scripted provider outages, against 74.4% calling one provider directly — replayed here second by second from the real benchmark.", "image": "https://umer-78.github.io/umer-78-llm-gateway/og.jpg", "sameAs": "https://github.com/umer-78/umer-78-llm-gateway"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -34,7 +37,7 @@
       <h1>LLM Gateway</h1>
       <p class="lede">One OpenAI-compatible endpoint in front of several model providers. Each provider gets a circuit breaker fed by a rolling health window; open breakers are skipped, half-open ones are probed until they recover on their own. Latency-sensitive requests are hedged, deferrable ones are queued through an outage. Below is the real benchmark &mdash; the same 1,440 requests sent three ways while providers fail on a schedule &mdash; replayed second by second.</p>
       <div class="links"><a class="btn primary" href="#timeline">Watch it survive an outage</a><a class="btn" href="https://github.com/umer-78/umer-78-llm-gateway">Code and method</a><a class="btn" href="pricing.html">Pricing &amp; support</a></div>
-      <div class="fx-tags" aria-hidden="true"><div><span>python</span><span>fastapi</span><span>redis</span><span>circuit breaker</span><span>failover</span><span>hedging</span><span>python</span><span>fastapi</span><span>redis</span><span>circuit breaker</span><span>failover</span><span>hedging</span></div></div>
+      <div class="fx-tags"><div><span>python</span><span>fastapi</span><span>redis</span><span>circuit breaker</span><span>failover</span><span>hedging</span></div></div>
     </header>
     <main>
       <section class="kpis" id="kpis"></section>
