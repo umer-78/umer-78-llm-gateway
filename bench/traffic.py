@@ -33,8 +33,11 @@ async def main():
             except httpx.HTTPError as e:
                 counts[type(e).__name__] += 1
         start, last = time.monotonic(), time.monotonic()
+        pending = set()  # the loop keeps only weak references to tasks: hold them until they finish
         while not args.seconds or time.monotonic() - start < args.seconds:
-            asyncio.create_task(one())
+            task = asyncio.create_task(one())
+            pending.add(task)
+            task.add_done_callback(pending.discard)
             await asyncio.sleep(rng.expovariate(args.rps))
             if time.monotonic() - last >= 5:
                 print(dict(counts), flush=True)

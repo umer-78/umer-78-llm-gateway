@@ -55,7 +55,7 @@ async def test_a_run_of_failures_trips_even_when_the_window_is_full_of_old_succe
     for _ in range(150):
         await health.record("alpha", True, 0.8)
         await b.after_call("alpha", True, False)
-    for i in range(5):
+    for _ in range(5):
         await health.record("alpha", False, 0.1, "server_error")
         await b.after_call("alpha", False, False)
     s = await b.state("alpha")
