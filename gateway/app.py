@@ -129,12 +129,11 @@ def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers
         meta = {"tenant": x_tenant, "feature": x_feature, "request_id": x_request_id}
 
         idem = f"{cfg.redis_prefix}:idem:{x_tenant}:{idempotency_key}" if idempotency_key else None
-        if idem:
-            if not await redis.set(idem, json.dumps({"state": "in_progress"}), nx=True, ex=cfg.idempotency_ttl_s):
-                prev = json.loads(await redis.get(idem) or "{}")
-                if prev.get("state") != "done":
-                    return error(409, "a request with this Idempotency-Key is still in progress", "conflict")
-                return JSONResponse(prev["body"], status_code=prev["status"], headers={**prev["headers"], "Idempotent-Replay": "true"})
+        if idem and not await redis.set(idem, json.dumps({"state": "in_progress"}), nx=True, ex=cfg.idempotency_ttl_s):
+            prev = json.loads(await redis.get(idem) or "{}")
+            if prev.get("state") != "done":
+                return error(409, "a request with this Idempotency-Key is still in progress", "conflict")
+            return JSONResponse(prev["body"], status_code=prev["status"], headers={**prev["headers"], "Idempotent-Replay": "true"})
 
         out = await router.route(body, class_name)
         attribute(meta, out)

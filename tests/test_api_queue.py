@@ -2,13 +2,12 @@ import random
 
 import httpx
 import pytest
+from conftest import CHAT, Scripted, make_router
 
 from gateway.app import create_app
 from gateway.config import ClassConfig, Config, QueueConfig, Resilience
 from gateway.providers import Chaos
 from gateway.queue import JobQueue
-
-from conftest import CHAT, Scripted, make_router
 
 HEADERS = {"X-Tenant": "acme", "X-Feature": "chat", "X-Request-Id": "r1"}
 
@@ -41,7 +40,7 @@ async def test_every_call_must_say_who_it_is_for(setup):
 
 
 async def test_openai_shaped_answer_with_cost_attributed_to_tenant_and_feature(setup):
-    app, client, _, _ = setup
+    _app, client, _, _ = setup
     r = await client.post("/v1/chat/completions", json=CHAT, headers=HEADERS)
     assert r.status_code == 200
     body = r.json()

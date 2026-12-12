@@ -1,7 +1,7 @@
-from gateway.config import ClassConfig, Resilience
-from gateway.breaker import OPEN
-
 from conftest import CHAT, CLASSES, Scripted, make_router
+
+from gateway.breaker import OPEN
+from gateway.config import ClassConfig, Resilience
 
 
 async def test_a_failed_provider_fails_over_to_the_next(redis, fast_clock):

@@ -1,12 +1,11 @@
 import httpx
 import pytest
+from conftest import CHAT, Scripted
 
 from gateway.app import create_app
 from gateway.config import ClassConfig, Config
 from gateway.limiter import RateLimitConfig, RateLimiter
 from gateway.providers import Chaos
-
-from conftest import CHAT, Scripted
 
 HEADERS = {"X-Tenant": "acme", "X-Feature": "chat", "X-Request-Id": "r1"}
 

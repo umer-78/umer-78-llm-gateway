@@ -120,7 +120,7 @@ class Router:
         kind, completion = None, None
         try:
             completion = await asyncio.wait_for(provider.complete(request, cls.timeout_s), self.clock.to_real(cls.timeout_s))
-        except asyncio.TimeoutError:
+        except TimeoutError:
             kind = "timeout"
         except ProviderError as e:
             kind = e.kind
@@ -139,7 +139,7 @@ class Router:
             if self.res.breakers:
                 await self.breakers.after_call(name, not probe, probe)
             raise
-        except Exception:  # a bug in an adapter must not take the gateway down with it
+        except Exception:  # a bug in an adapter must not take the gateway down with it  # noqa: BLE001
             kind = "server_error"
         latency = self.clock.now() - t0
         ok = completion is not None

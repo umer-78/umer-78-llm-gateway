@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Lint
-        run: pipx run ruff check .
+        run: pipx run ruff==0.17.6 check .
       - name: Install
         run: pip install -e '.[dev]'
       - name: Unit tests
