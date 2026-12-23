@@ -243,3 +243,6 @@ body:has(input:focus, textarea:focus, select:focus, [contenteditable]:focus) .fx
 @media (prefers-reduced-motion: reduce) { :root[data-look] .fx-bg b { animation: none !important; } :root[data-look] .fx-reveal { transform: none; } }
 .fx-still .fx-bg b { animation-play-state: paused; }
 /* fx-look:end */
+/* on a phone the dock waits for the first scroll, so it never sits on the hero's buttons */
+@media (max-width: 760px) { @supports (animation-timeline: scroll()) { .fx-dock { animation: fx-dock-in linear both; animation-timeline: scroll(root); animation-range: 0 160px; } } }
+@keyframes fx-dock-in { from { translate: 0 calc(100% + 40px); } to { translate: 0 0; } }
