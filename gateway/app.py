@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import random
+import secrets
 import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
@@ -19,7 +20,7 @@ from .config import Config
 from .health import HealthTracker
 from .limiter import RateLimiter
 from .metrics import Metrics
-from .providers import Chaos, MockProvider, OpenAICompatProvider
+from .providers import Chaos, MockProvider, OpenAICompatProvider, Provider
 from .queue import JobQueue
 from .router import Outcome, Router
 
@@ -31,6 +32,7 @@ def build_providers(cfg: Config, clock: Clock, seed: int = 0) -> dict[str, Chaos
     for i, p in enumerate(cfg.providers):
         common = {"model": p.get("model", p["name"]), "price_in": p.get("price_in", 0.0), "price_out": p.get("price_out", 0.0)}
         kind = p.get("kind", "mock")
+        inner: Provider
         if kind == "mock":
             inner = MockProvider(p["name"], median_latency_s=p.get("median_latency_s", 0.8),
                                  latency_sigma=p.get("latency_sigma", 0.4), error_rate=p.get("error_rate", 0.0),
@@ -52,7 +54,7 @@ def attempts_json(out: Outcome) -> list[dict]:
              "cost_usd": round(a.cost_usd, 8), "probe": a.probe, "hedge": a.hedge} for a in out.attempts]
 
 
-def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers: dict | None = None,
+def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers: dict[str, Chaos] | None = None,
                seed: int | None = None, admin_token: str | None = None, start_worker: bool = True) -> FastAPI:
     clock = clock or Clock()
     redis = redis or Redis.from_url(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
@@ -106,8 +108,8 @@ def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers
                    x_tenant: str | None = Header(None), x_feature: str | None = Header(None),
                    x_request_id: str | None = Header(None), x_request_class: str | None = Header(None),
                    idempotency_key: str | None = Header(None)):
-        missing = [h for h, v in (("X-Tenant", x_tenant), ("X-Feature", x_feature), ("X-Request-Id", x_request_id)) if not v]
-        if missing:
+        if not (x_tenant and x_feature and x_request_id):
+            missing = [h for h, v in (("X-Tenant", x_tenant), ("X-Feature", x_feature), ("X-Request-Id", x_request_id)) if not v]
             return error(400, f"missing header {', '.join(missing)}: every call is attributed to a tenant and a feature",
                          "invalid_request_error")
         class_name = x_request_class or cfg.default_class
@@ -140,7 +142,7 @@ def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers
         headers = {"X-Gateway-Attempts": str(len(out.attempts)), "X-Gateway-Cost-USD": f"{out.cost_usd:.8f}"}
         if out.completion:
             c = out.completion
-            headers["X-Gateway-Provider"] = out.provider
+            headers["X-Gateway-Provider"] = out.provider or ""
             status, payload = 200, {
                 "id": f"chatcmpl-{x_request_id}", "object": "chat.completion", "created": int(time.time()), "model": c.model,
                 "choices": [{"index": 0, "message": {"role": "assistant", "content": c.text}, "finish_reason": "stop"}],
@@ -189,7 +191,7 @@ def create_app(cfg: Config, *, redis=None, clock: Clock | None = None, providers
     def admin_denied(authorization: str | None):
         if not admin_token:
             return error(403, "admin endpoints are off: set GATEWAY_ADMIN_TOKEN to enable them", "forbidden")
-        if authorization != f"Bearer {admin_token}":
+        if not secrets.compare_digest((authorization or "").encode(), f"Bearer {admin_token}".encode()):
             return error(401, "admin token required", "unauthorized")
         return None
 

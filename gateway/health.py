@@ -37,7 +37,7 @@ def summarise(rows: list[tuple[bool, str | None, float]]) -> Health:
     errors = [r for r in rows if not r[0]]
     by_kind: dict[str, int] = {}
     for _, kind, _ in errors:
-        by_kind[kind] = by_kind.get(kind, 0) + 1
+        by_kind[kind or "-"] = by_kind.get(kind or "-", 0) + 1
     return Health(
         requests=len(rows), errors=len(errors), error_rate=len(errors) / len(rows),
         p50=percentile(latencies, 0.50), p95=percentile(latencies, 0.95), p99=percentile(latencies, 0.99),
