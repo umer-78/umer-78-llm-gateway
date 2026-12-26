@@ -1,7 +1,12 @@
-// Project-themed 3D scenes for a page's hero (three.js). One renderer per page: it pauses when the
-// hero is off screen or the tab is hidden, holds a still frame for reduced motion, follows the
-// pointer, and leaves the page untouched when WebGL is unavailable.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.1/+esm';
+// The 3D stage behind a page's hero (three.js, served from vendor/three.js). The stage is the same in
+// every project; what stands on it is this project's own scene.js. It pauses when the hero is off
+// screen or the tab is hidden, holds a still frame for reduced motion, turns when dragged, lowers its
+// resolution on a slow device, and leaves the page untouched when WebGL is unavailable.
+import * as THREE from './vendor/three.js';
+import build from './scene.js';
+
+// what the page is doing right now, for scenes that show it: a page writes here, its scene reads it
+export const live = (globalThis.fxLive ||= {});
 
 const css = (v, fb) => new THREE.Color((getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fb));
 const dark = () => document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -21,7 +26,7 @@ function glowTexture(stops) {
 export function mount(host, kind = 'ml') {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'low-power' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
   } catch {
     return null;
   }
@@ -67,8 +72,12 @@ export function mount(host, kind = 'ml') {
   scene.add(key);
   // the scene's own group sits on a stage: the stage carries the fit beside the text, the build-in and the scroll depth
   const stage = new THREE.Group(), root = new THREE.Group();
+  // (the pivot turns about the scene's own middle, so a drag spins it in place)
+  const pivot = new THREE.Group(), hub = new THREE.Group();
   scene.add(stage);
-  stage.add(root);
+  stage.add(hub);
+  hub.add(pivot);
+  pivot.add(root);
   // a soft glow for halos; on a light page, particles get a firmer dot so they read against white
   const tex = glowTexture([[0, 1], [0.22, 0.75], [0.5, 0.18], [1, 0]]), dot = night ? tex : glowTexture([[0, 1], [0.42, 0.95], [0.68, 0.4], [1, 0]]), blend = night ? THREE.AdditiveBlending : THREE.NormalBlending;
   const std = (c, o = {}) => lite
@@ -121,42 +130,31 @@ export function mount(host, kind = 'ml') {
   const shade = (m, a, b, k) => { m.material.color.copy(K.copy(a).lerp(b, Math.max(0, Math.min(1, k)))); m.material.emissive.copy(m.material.color); };
   const fill = (p) => { p.geometry.attributes.position.needsUpdate = true; if (p.geometry.attributes.color) p.geometry.attributes.color.needsUpdate = true; };
 
-  const S = {
-    // requests pour into the gateway, which spreads them over four providers; when one goes down it is fenced off and traffic flows around it, while the lane that calls one provider directly fails with it
-    gateway() {
-      const hub = add(at(hoop(0.5, 0.08, A), -0.9, 0.5, 0)), PY = [1.65, 0.9, 0.15, -0.6];
-      const prov = PY.map((y) => add(at(ball(0.24, B), 2.4, y, 0))), direct = add(at(ball(0.24, B), 2.4, -1.7, 0));
-      add(segs(PY.map((y) => [[-0.4, 0.5, 0], [2.15, y, 0]]), INK, 0.22));
-      add(segs([[-3.6, -1.7, 0], [2.15, -1.7, 0]], INK, 0.22));
-      const N = 60, gp = add(points(N, B, 0.15, 1)), ga = gp.geometry.attributes.position.array;
-      const dp = add(points(24, C, 0.15, 1)), da = dp.geometry.attributes.position.array, fp = add(points(24, BAD, 0.17, 1)), fa = fp.geometry.attributes.position.array;
-      const down = (i, t) => { const T = t % 24; return (i === 0 && T > 3 && T < 11) || (i === 1 && T > 9 && T < 15) || (i === 2 && T > 16 && T < 21); };
-      const bars = [B, C].map((c, i) => add(at(cube(0.3, 1, 0.3, c), 3.35 + i * 0.45, -1.8, 0)));
-      let okG = 1, okD = 1;
-      tick.push((t, dt) => {
-        const healthy = [0, 1, 2, 3].filter((i) => !down(i, t)), dd = down(0, t);
-        prov.forEach((p, i) => { const d = down(i, t); shade(p, B, BAD, d ? 1 : 0); p.scale.setScalar(d ? 0.75 : 1); });
-        shade(direct, B, BAD, dd ? 1 : 0);
-        for (let k = 0; k < N; k++) {
-          const ph = t / 2.2 + k / N, u = ph % 1, cyc = Math.floor(ph), y0 = 0.5 + (((k * 37) % 17) / 17 - 0.5) * 1.6, ty = PY[healthy.length ? healthy[(k * 7 + cyc) % healthy.length] : 0];
-          if (u < 0.5) { const e = u / 0.5; ga.set([-3.6 + 2.7 * e, y0 + (0.5 - y0) * e, 0], k * 3); }
-          else { const e = (u - 0.5) / 0.5; ga.set([-0.9 + 3.3 * e, 0.5 + (ty - 0.5) * e, 0], k * 3); }
-        }
-        for (let k = 0; k < 24; k++) {
-          const x = -3.6 + 6 * ((t / 2.2 + k / 24) % 1), failing = dd && x > 1.4;
-          da.set(failing ? [0, 999, 0] : [x, -1.7, 0], k * 3);
-          fa.set(failing ? [x, -1.7 - (x - 1.4) * 0.9, 0] : [0, 999, 0], k * 3);
-        }
-        fill(gp); fill(dp); fill(fp);
-        const a = 1 - Math.exp(-dt / 6);
-        okG += ((healthy.length ? 1 : 0) - okG) * a;
-        okD += ((dd ? 0 : 1) - okD) * a;
-        [okG, okD].forEach((v, i) => { bars[i].scale.y = Math.max(0.02, v * 2.2); bars[i].position.y = -2.0 + bars[i].scale.y / 2; });
-        hub.rotation.z = t * 0.8;
-      });
-    },
+  // words that belong to a thing in the scene: real text, projected over it every frame
+  const tags = document.createElement('div'), pinned = [], hot = [];
+  tags.className = 'fx-labels';
+  box.appendChild(tags);
+  const label = (text, target, { dx = 0, dy = 0, cls = '', shy = false } = {}) => {   // a shy label steps aside, or hides, when an earlier one is in its place
+    const el = document.createElement('span');
+    el.className = `fx-label ${cls}`;
+    el.textContent = text;
+    tags.appendChild(el);
+    const pin = { el, target, dx, dy, cls, shy, on: true, shown: false, x: NaN, y: NaN, w: 0, h: 0 };
+    pinned.push(pin);
+    return { el, set text(v) { if (el.textContent !== v) { el.textContent = v; pin.w = 0; } }, set cls(v) { if (pin.cls !== v) { pin.cls = v; pin.w = 0; el.className = `fx-label ${v}${pin.shown ? ' on' : ''}`; } }, set on(v) { pin.on = v; }, set dy(v) { pin.dy = v; }, set target(v) { pin.target = v; } };
   };
-  Object.values(S)[0]();
+  // a thing in the scene that answers a click or a tap (the page offers the same action as a button)
+  // act(hit) runs on a click; over(hit or null), when given, as the pointer moves onto the thing and off it
+  const pick = (object, act, over) => { hot.push({ object, act, over }); return object; };
+
+  const rounded = (w, h, d, c, o = {}, r = 0.08) => mesh(new THREE.RoundedBoxGeometry(w, h, d, lite ? 2 : 4, Math.min(r, w / 2, h / 2, d / 2)), c, o);
+  let lean = 0;
+  const tilt = (r) => { lean = r; };                             // look down on the scene from above, floor and all
+  const plain = (m) => { m.userData.plain = true; return m; };   // keeps its own material in every world
+  build({
+    THREE, live, root, scene, camera, tick, night, lite, world: document.documentElement.dataset.world || '', A, B, C, BAD, INK, GOOD: new THREE.Color(night ? '#4ade80' : '#15803d'),
+    add, at, mesh, cube, ball, disc, hoop, rounded, plain, vec, path, segs, wire, word, along, wave, ease, shade, fill, points, colored, sprite, glowMat, line, std, rand, label, pick, tilt,
+  });
 
   // fx-world:3d — the page's world (fx-world.css, <html data-world>) restyles what the scene just built,
   // then adds the world's floor, fog and glow. Without a world the scene stays exactly as it was.
@@ -194,7 +192,7 @@ export function mount(host, kind = 'ml') {
     }[world];
     if (dress) {
       const meshes = [];
-      root.traverse((o) => { if (o.isMesh && o.material && !Array.isArray(o.material)) meshes.push(o); });
+      root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material && !Array.isArray(o.material) && !o.userData.plain) meshes.push(o); });
       for (const m of meshes) dress(m);
     }
     if (world === 'luxe') { scene.environmentIntensity = night ? 1.45 : 1.3; key.intensity = 1.6; key.color.set('#fff4e2'); }
@@ -262,33 +260,60 @@ export function mount(host, kind = 'ml') {
     }
   }
 
+  // soft shadows ground the scene on devices that can afford them
+  const solid = !lite && !['blueprint', 'neon', 'terminal', 'observatory'].includes(world);
+  if (solid) {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 6;
+    key.shadow.bias = -0.0006;
+    Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 0.5, far: 30 });
+    root.traverse((o) => { if (o.isMesh && !(o.material.transparent && o.material.opacity < 0.6)) o.castShadow = o.receiveShadow = true; });
+  }
+
   // what the scene spans, measured once: every mesh, label and line, shown or not (a hidden part still marks
   // where it will appear), leaving out anything parked far off; the scene is then fitted beside the text
   let t = reduce ? 2.5 : 0;
   for (const f of tick) f(t, 0);
   const span = new THREE.Box3(), part = new THREE.Box3(), mid = new THREE.Vector3(), size = new THREE.Vector3();
-  root.updateMatrixWorld(true);
-  root.traverse((o) => {
-    if (o === root || !o.geometry) return;
-    if (o.isPoints) {   // particles one by one, so those parked out of sight do not count
-      const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) {
-        mid.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
-        if (Math.max(Math.abs(mid.x), Math.abs(mid.y), Math.abs(mid.z)) < 30) span.expandByPoint(mid);
+  const measure = () => {
+    span.makeEmpty();
+    root.updateWorldMatrix(true, true);
+    root.traverse((o) => {
+      if (o === root || !o.geometry || o.userData.loose) return;
+      if (o.isPoints) {   // particles one by one, so those parked out of sight do not count
+        const a = o.geometry.attributes.position;
+        for (let i = 0; i < a.count; i++) {
+          mid.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
+          if (Math.max(Math.abs(mid.x), Math.abs(mid.y), Math.abs(mid.z)) < 30) span.expandByPoint(mid);
+        }
+        return;
       }
-      return;
-    }
-    o.geometry.computeBoundingBox();
-    part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
-    part.getCenter(mid);
-    if (Math.max(Math.abs(mid.x), Math.abs(mid.y), Math.abs(mid.z)) < 30) span.union(part);
-  });
-  if (span.isEmpty()) span.set(new THREE.Vector3(-3, -2, 0), new THREE.Vector3(3, 2, 0));
-  span.getCenter(mid);
-  span.getSize(size);
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      part.getCenter(mid);
+      if (Math.max(Math.abs(mid.x), Math.abs(mid.y), Math.abs(mid.z)) < 30) span.union(part);
+    });
+    if (span.isEmpty()) span.set(new THREE.Vector3(-3, -2, 0), new THREE.Vector3(3, 2, 0));
+    span.getCenter(mid);
+    span.getSize(size);
+  };
+  measure();
+  hub.position.copy(mid);
+  root.position.sub(mid);
+  if (solid) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: night ? 0.45 : 0.16 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(mid.x, span.min.y - 0.44, mid.z);
+    floor.receiveShadow = true;
+    floor.userData.floor = true;
+    root.add(floor);
+  }
   // fx-world:3d floors: each world stands its scene on something of its own
   if (world) {
-    const y = span.min.y - 0.45, cx = mid.x, cz = mid.z, under = (o) => { o.position.set(cx, y, cz); root.add(o); return o; };
+    const y = span.min.y - 0.45, cx = mid.x, cz = mid.z, under = (o) => { o.position.set(cx, y, cz); o.userData.floor = true; root.add(o); return o; };
     const grid = (n, div, c, op) => { const g = new THREE.GridHelper(n, div, c, c); g.material.transparent = true; g.material.opacity = op; g.material.depthWrite = false; return g; };
     const glowDisc = (r, c, op) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ map: tex, color: c, transparent: true, opacity: op, depthWrite: false, blending: night ? THREE.AdditiveBlending : THREE.NormalBlending })); m.rotation.x = -Math.PI / 2; return m; };
     if (world === 'blueprint') { under(grid(26, 52, W.ink, night ? 0.1 : 0.12)); under(grid(26, 13, W.ink, night ? 0.26 : 0.3)); }
@@ -298,7 +323,7 @@ export function mount(host, kind = 'ml') {
     else if (world === 'luxe') {
       const floor = under(new THREE.Mesh(new THREE.CircleGeometry(10, 96), new THREE.MeshStandardMaterial({ color: W.bg.clone().lerp(W.gold, 0.05), metalness: 0.85, roughness: 0.34 })));
       floor.rotation.x = -Math.PI / 2;
-      for (const [r, op] of [[3.4, 0.9], [5.2, 0.5], [7.4, 0.28]]) { const ring = under(new THREE.Mesh(new THREE.RingGeometry(r, r + 0.018, 128), new THREE.MeshBasicMaterial({ color: W.gold, transparent: true, opacity: op, side: THREE.DoubleSide }))); ring.rotation.x = -Math.PI / 2; ring.position.y += 0.01; }
+      for (const [r, op] of [[3.4, 0.9], [5.2, 0.5], [7.4, 0.28]]) { const ring = under(new THREE.Mesh(new THREE.RingGeometry(r, r + (lite ? 0.04 : 0.024), 160), new THREE.MeshBasicMaterial({ color: W.gold, transparent: true, opacity: op, side: THREE.DoubleSide }))); ring.rotation.x = -Math.PI / 2; ring.position.y += 0.01; }
     } else if (world === 'editorial' || world === 'organic' || world === 'holo') {
       const sh = under(new THREE.Mesh(new THREE.CircleGeometry(Math.max(size.x, size.z) * 0.62 + 0.8, 48), new THREE.MeshBasicMaterial({ map: tex, color: world === 'holo' ? B : new THREE.Color(0), transparent: true, opacity: world === 'holo' ? (night ? 0.5 : 0.25) : (night ? 0.5 : 0.16), depthWrite: false, blending: world === 'holo' && night ? THREE.AdditiveBlending : THREE.NormalBlending })));
       sh.rotation.x = -Math.PI / 2;
@@ -310,6 +335,14 @@ export function mount(host, kind = 'ml') {
       for (const [r, op] of [[2.8, 0.5], [4.4, 0.3]]) { const ring = under(new THREE.Mesh(new THREE.RingGeometry(r, r + 0.012, 160), new THREE.MeshBasicMaterial({ color: A, transparent: true, opacity: op, side: THREE.DoubleSide }))); ring.rotation.x = -Math.PI / 2.3; ring.position.y = mid.y; }
       under(glowDisc(3.5, A, night ? 0.35 : 0.15)).position.y = mid.y - 0.2;
     }
+  }
+  // seen from above, the scene takes up a different box on screen; the fit uses that one
+  if (lean) {
+    const skip = root.children.filter((o) => o.userData.floor);
+    skip.forEach((o) => root.remove(o));
+    hub.rotation.x = lean;
+    measure();
+    skip.forEach((o) => root.add(o));
   }
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   let fitS = 1;
@@ -364,6 +397,45 @@ export function mount(host, kind = 'ml') {
   fit();
   const aim = { x: 0, y: 0 };
   const ptr = { x: 0, y: 0, live: false };   // the pointer over the canvas, from -1 to 1
+  // drag to turn the scene (sideways on a touch screen, so the page still scrolls); it swings back when let go
+  const turn = { x: 0, y: 0, vx: 0, vy: 0, held: null, px: 0, py: 0, moved: 0 };
+  const loose = (e) => e.target === host || box.contains(e.target) || (e.target instanceof Element && host.contains(e.target) && !e.target.closest('a, button, input, select, textarea, label, .fx-live, h1, p'));
+  const cast = new THREE.Raycaster(), spot = new THREE.Vector2();
+  const under = (e) => {          // the clickable thing under the pointer
+    if (!hot.length) return null;
+    const r = box.getBoundingClientRect();
+    spot.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    cast.setFromCamera(spot, camera);
+    const hit = cast.intersectObjects(hot.map((h) => h.object), true)[0];
+    if (!hit) return null;
+    const h = hot.find((x) => { let o = hit.object; while (o) { if (o === x.object) return true; o = o.parent; } return false; });
+    return h && { h, hit };
+  };
+  let overNow = null;
+  const hover = (e) => {
+    const f = loose(e) ? under(e) : null;
+    host.style.cursor = f ? 'pointer' : '';
+    if (overNow && overNow !== f?.h) overNow.over?.(null);
+    overNow = f?.h || null;
+    f?.h.over?.(f.hit);
+  };
+  host.addEventListener('pointerdown', (e) => { if (e.button || !loose(e)) return; Object.assign(turn, { held: e.pointerId, px: e.clientX, py: e.clientY, moved: 0 }); });
+  addEventListener('pointerup', (e) => {
+    if (turn.held !== e.pointerId) return;
+    turn.held = null;
+    if (turn.moved < 6) { const f = under(e); f?.h.act(f.hit); }
+  });
+  addEventListener('pointercancel', () => { turn.held = null; });
+  host.addEventListener('pointermove', (e) => {
+    if (turn.held === e.pointerId) {
+      const dx = e.clientX - turn.px, dy = e.clientY - turn.py;
+      turn.moved += Math.abs(dx) + Math.abs(dy);
+      turn.px = e.clientX;
+      turn.py = e.clientY;
+      turn.y = Math.max(-1.3, Math.min(1.3, turn.y + dx * 0.006));
+      if (e.pointerType === 'mouse') turn.x = Math.max(-0.5, Math.min(0.7, turn.x + dy * 0.004));
+    } else if (e.pointerType === 'mouse' && hot.length) hover(e);
+  }, { passive: true });
   addEventListener('pointermove', (e) => {
     aim.x = (e.clientY / innerHeight - 0.5) * 0.35;
     aim.y = (e.clientX / innerWidth - 0.5) * 0.5;
@@ -376,6 +448,36 @@ export function mount(host, kind = 'ml') {
   // a soft light follows the pointer across the scene and shows up the glossy parts; with no pointer it drifts on its own
   const glint = lite ? null : new THREE.PointLight(0xffffff, night ? 16 : 11, 10, 2);
   if (glint) { glint.position.set(2, 1, 3); scene.add(glint); }
+  // labels sit over their targets; one that would leave the stage hides
+  const at2 = new THREE.Vector3(), crowded = pinned.some((p) => p.shy);
+  function place() {
+    const w = box.clientWidth, h = box.clientHeight, taken = [];
+    for (const p of pinned) {
+      if (p.target.isObject3D) p.target.getWorldPosition(at2); else root.localToWorld(at2.set(p.target[0], p.target[1], p.target[2] || 0));
+      at2.project(camera);
+      const x = Math.round((at2.x * 0.5 + 0.5) * w + p.dx);
+      let y = Math.round((0.5 - at2.y * 0.5) * h + p.dy), show = p.on && x > 8 && x < w - 8 && y > 8 && y < h - 8;
+      if (show && (p.shy || crowded)) {
+        if (!p.w) { p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; }
+        const free = (v) => taken.every((o) => Math.abs(o.x - x) * 2 > o.w + p.w || Math.abs(o.y - v) * 2 > o.h + p.h);
+        if (p.shy) { const spot = [0, p.dy < 0 ? -2 * p.dy : 26, -20].map((k) => y + k).find(free); if (spot === undefined) show = false; else y = spot; }
+        if (show) taken.push({ x, y, w: p.w, h: p.h });
+      }
+      if (show !== p.shown) { p.shown = show; p.el.classList.toggle('on', show); }
+      if (show && (x !== p.x || y !== p.y)) { p.x = x; p.y = y; p.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; }
+    }
+  }
+  // a device that cannot hold about 40 frames a second gets a lighter picture instead of a slower one
+  let ratio = renderer.getPixelRatio(), seen = 0, spent = 0, before = 0;
+  function pace(now) {
+    if (live.steady) return;                       // set while previews are captured
+    if (before && now - before < 250) { spent += now - before; seen++; }
+    before = now;
+    if (seen < 45) return;
+    const mean = spent / seen;
+    seen = spent = 0;
+    if (mean > 26 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); renderer.setPixelRatio(ratio); if (composer) { composer.setPixelRatio(ratio); } if (mean > 45 && renderer.shadowMap.enabled) { key.castShadow = false; } fit(); }
+  }
   let born = 0;
   let raf = 0, visible = true, last = performance.now(), stopped = false;
   const still = () => reduce || document.documentElement.classList.contains('fx-still');
@@ -395,6 +497,10 @@ export function mount(host, kind = 'ml') {
     if (!pip) { const r = host.getBoundingClientRect(); p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))); }
     stage.scale.setScalar(fitS * (0.8 + 0.2 * e));
     stage.position.set(fitP.x, fitP.y - (1 - e) * 0.8, fitP.z - p * 2.4);
+    if (turn.held === null && !still()) {        // let go: a damped spring brings it home
+      for (const k of ['x', 'y']) { const v = `v${k}`; turn[v] = (turn[v] - turn[k] * 26 * step) * Math.exp(-5.5 * step); turn[k] += turn[v] * step; }
+    }
+    pivot.rotation.set(turn.x, turn.y, 0);
     stage.rotation.set(p * 0.32, (1 - e) * -0.7, 0);
     if (glint) {
       const gx = ptr.live ? ptr.x * 4.6 : Math.cos(t * 0.35) * 3.2, gy = ptr.live ? ptr.y * 2.6 : Math.sin(t * 0.27) * 1.8;
@@ -404,26 +510,24 @@ export function mount(host, kind = 'ml') {
     scene.rotation.x += (aim.x - scene.rotation.x) * 0.04;
     scene.rotation.y += (aim.y - scene.rotation.y) * 0.04;
     if (composer) composer.render(); else renderer.render(scene, camera);
+    place();
+    pace(now);
     if (!still()) raf = requestAnimationFrame(frame);
   }
   const wake = () => { if (!stopped && (visible || pip) && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   addEventListener('fx:motion', wake);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(host);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-  // fx-world:3d glow: the dark worlds bloom (desktop-class devices only); the modules load after the first frame
+  // fx-world:3d glow: the dark worlds bloom (desktop-class devices only)
   const BLOOM = { terminal: [0.85, 0.45, 0.2], neon: [1.15, 0.55, 0.12], luxe: [0.5, 0.6, 0.55], holo: [0.45, 0.5, 0.5], observatory: [0.95, 0.5, 0.15] }[world];
   if (BLOOM && night && !lite) {
-    const pp = 'https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/';
-    Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => import(`${pp}${n}.js/+esm`))).then(([E, Rp, U, O]) => {
-      if (stopped) return;
-      const c = new E.EffectComposer(renderer);
-      c.addPass(new Rp.RenderPass(scene, camera));
-      c.addPass(new U.UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM[0], BLOOM[1], BLOOM[2]));
-      c.addPass(new O.OutputPass());
-      composer = c;
-      fit();
-      wake();
-    }).catch(() => {});
+    const c = new THREE.EffectComposer(renderer);
+    c.renderTarget1.samples = c.renderTarget2.samples = 4;       // smooth edges through the glow passes too
+    c.addPass(new THREE.RenderPass(scene, camera));
+    c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM[0], BLOOM[1], BLOOM[2]));
+    c.addPass(new THREE.OutputPass());
+    composer = c;
+    fit();
   }
   raf = requestAnimationFrame((n) => { frame(n); box.classList.add('on'); });
   return {

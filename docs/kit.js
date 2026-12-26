@@ -2,7 +2,9 @@
 // real width (redrawn on resize), so text stays readable on a phone.
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const pct = (x, d = 1) => (x == null ? '–' : `${(100 * x).toFixed(d)}%`);
+// an exact tie rounds to the even digit, as Python's formatting does, so a page and its README agree (0.9225 is 92.2%)
+const fixed = (v, d) => { const p = 10 ** d, k = Math.abs(v) * p, f = Math.floor(k); return Math.abs(k - f - 0.5) < 1e-9 ? ((Math.sign(v) * (f % 2 ? f + 1 : f)) / p).toFixed(d) : v.toFixed(d); };
+export const pct = (x, d = 1) => (x == null ? '–' : `${fixed(100 * x, d)}%`);
 export const pts = (x, d = 1) => (x == null ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(100 * x).toFixed(d)}`);
 export const usd = (x, d = 3) => (x == null ? '–' : `$${x.toFixed(d)}`);
 export const int = (x) => (x == null ? '–' : Math.round(x).toLocaleString('en-US'));
@@ -115,7 +117,9 @@ function onWidth(el, draw) {
   run();
 }
 
-// Lines and points. spec: {height, x:{label,log,min,max,fmt,ticks}, y:{...}, series:[{name,color,points:[{x,y,label,title}],line,dots,dash,width}], vline:{x,label}, hline:{y,label}, onPick}
+// Lines and points, with a reading under the pointer. Extras: bands [{x0, x1, label, color}] shade a stretch
+// of the x axis, series.area fills under a line, tip: false turns the reading off, tipX formats its heading.
+// spec: {height, x:{label,log,min,max,fmt,ticks}, y:{...}, series:[{name,color,points:[{x,y,label,title}],line,dots,dash,width}], vline:{x,label}, hline:{y,label}, onPick}
 export function xy(el, spec) {
   el.classList.add('chart');
   el.dataset.spec = '1';
@@ -133,13 +137,20 @@ export function xy(el, spec) {
     const xt = X.ticks || (X.log ? logTicks(x0, x1) : niceTicks(x0, x1, W < 480 ? 4 : 6));
     const yt = Y.ticks || (Y.log ? logTicks(y0, y1).filter((t, i, a) => a.length < 8 || /^[1]/.test(String(t))) : niceTicks(y0, y1, 5));
     const fx = X.fmt || String, fy = Y.fmt || String;
-    const ml = Math.max(0, ...yt.map((t) => fy(t).length)) * 6.4 + 14, mr = spec.marginRight ?? 16, mt = 12, mb = X.label ? 42 : 26;
+    const ml = spec.marginLeft ?? Math.max(0, ...yt.map((t) => fy(t).length)) * 6.9 + 14, mr = spec.marginRight ?? 16, mt = 12, mb = X.label ? 42 : 26;
     const sx = (v) => ml + (X.log ? (Math.log(v) - Math.log(x0)) / (Math.log(x1) - Math.log(x0)) : (v - x0) / (x1 - x0)) * (W - ml - mr);
     const sy = (v) => mt + (1 - (Y.log ? (Math.log(Math.max(v, y0 * 1e-3)) - Math.log(y0)) / (Math.log(y1) - Math.log(y0)) : (v - y0) / (y1 - y0))) * (H - mt - mb);
     const clip = `c${Math.random().toString(36).slice(2, 8)}`;
     const first = !el._animated;          // only the first drawing animates; redraws on input stay instant
     el._animated = true;
     let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(spec.label || '')}"><defs><clipPath id="${clip}"><rect x="${ml - 8}" y="${mt - 8}" width="${W - ml - mr + 16}" height="${H - mt - mb + 16}"/></clipPath></defs>`;
+    const bandLabels = [];
+    for (const b of spec.bands || []) {
+      const a = Math.max(ml, sx(Math.max(b.x0, x0))), z = Math.min(W - mr, sx(Math.min(b.x1, x1)));
+      if (z <= a) continue;
+      s += `<rect class="band" x="${a.toFixed(1)}" y="${mt}" width="${(z - a).toFixed(1)}" height="${H - mt - mb}" style="--c:${b.color || 'var(--bad)'}"><title>${esc(b.label || '')}</title></rect>`;
+      if (b.label && z - a > b.label.length * 5.6) bandLabels.push(`<text class="bandlab" x="${((a + z) / 2).toFixed(1)}" y="${H - mb - 8 - (b.row || 0) * 14}" text-anchor="middle">${esc(b.label)}</text>`);
+    }
     s += '<g class="grid">' + yt.map((t) => `<line x1="${ml}" x2="${W - mr}" y1="${sy(t)}" y2="${sy(t)}"/>`).join('') + '</g>';
     s += yt.map((t) => `<text x="${ml - 8}" y="${sy(t) + 4}" text-anchor="end">${esc(fy(t))}</text>`).join('');
     s += xt.map((t) => `<text x="${sx(t)}" y="${H - mb + 16}" text-anchor="middle">${esc(fx(t))}</text>`).join('');
@@ -155,6 +166,7 @@ export function xy(el, spec) {
       const c = se.color || `var(--c${(si % 6) + 1})`;
       if (se.line !== false && se.points.length > 1) {
         const d = se.points.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
+        if (se.area) s += `<path class="area" clip-path="url(#${clip})" d="${d}L${sx(se.points[se.points.length - 1].x).toFixed(1)},${H - mb}L${sx(se.points[0].x).toFixed(1)},${H - mb}Z" style="fill:${c}"/>`;
         s += `<path clip-path="url(#${clip})"${first && !se.dash ? ' pathLength="1" class="fx-draw"' : ''} d="${d}" fill="none" style="stroke:${c};stroke-width:${se.width || 2.2}${se.dash ? ';stroke-dasharray:5 4' : ''}"><title>${esc(se.name)}</title></path>`;
       }
       if (se.dots) se.points.forEach((p, pi) => {
@@ -175,7 +187,10 @@ export function xy(el, spec) {
         break;
       }
     }
-    el.innerHTML = s + '</svg><button type="button" class="dl" data-dl="svg" aria-label="Download this chart as SVG" title="Download SVG">SVG</button>';
+    s += bandLabels.join('');
+    s += `<g class="read" style="display:none"><line y1="${mt}" y2="${H - mb}"/>${spec.series.map((se, si) => `<circle r="4.5" style="fill:${se.color || `var(--c${(si % 6) + 1})`}"/>`).join('')}</g>`;
+    el.innerHTML = s + '</svg><div class="tipbox" hidden></div><button type="button" class="dl" data-dl="svg" aria-label="Download this chart as SVG" title="Download SVG">SVG</button>';
+    if (spec.tip !== false) reading(el, spec, { W, H, ml, mr, sx, sy, fx, fy });
     if (spec.onPick) {
       const pick = (e) => { const c = e.target.closest('circle.pt'); if (c) spec.onPick(spec.series[c.dataset.s].points[c.dataset.p], spec.series[c.dataset.s]); };
       el.onclick = pick;
@@ -183,6 +198,58 @@ export function xy(el, spec) {
     }
   });
 }
+
+// the value of every line at the pointer's x: a thin rule, a dot on each line and a small box of numbers
+function reading(el, spec, { W, ml, mr, sx, sy, fx, fy }) {
+  const svg = el.querySelector('svg'), g = svg.querySelector('.read'), rule = g.querySelector('line'), dots = [...g.querySelectorAll('circle')], box = el.querySelector('.tipbox');
+  const lines = spec.series.map((se, i) => ({ se, dot: dots[i], c: se.color || `var(--c${(i % 6) + 1})` })).filter((l) => l.se.line !== false && l.se.points.length > 2);
+  if (!lines.length) return;
+  const xs = [...new Set(lines.flatMap((l) => l.se.points.map((p) => p.x)))].sort((a, b) => a - b);
+  const hide = () => { g.style.display = 'none'; box.hidden = true; };
+  svg.onpointerleave = hide;
+  svg.onpointermove = (e) => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W;
+    if (px < ml - 6 || px > W - mr + 6) return hide();
+    const x = xs.reduce((a, b) => (Math.abs(sx(b) - px) < Math.abs(sx(a) - px) ? b : a));
+    g.style.display = '';
+    rule.setAttribute('x1', sx(x));
+    rule.setAttribute('x2', sx(x));
+    dots.forEach((d) => { d.style.display = 'none'; });
+    const rows = [];
+    for (const { se, dot, c } of lines) {
+      const p = se.points.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+      if (Math.abs(sx(p.x) - sx(x)) > 14) continue;
+      dot.style.display = '';
+      dot.setAttribute('cx', sx(p.x));
+      dot.setAttribute('cy', sy(p.y));
+      rows.push(`<div style="--c:${c}"><span>${esc(se.name)}</span><b>${esc(p.tip ?? (spec.tipY || fy)(p.y))}</b></div>`);
+    }
+    if (!rows.length) return hide();
+    box.innerHTML = `<p>${esc((spec.tipX || fx)(x))}</p>${rows.join('')}`;
+    box.hidden = false;
+    const bw = box.offsetWidth, left = sx(x) + 14 + bw > W ? sx(x) - bw - 14 : sx(x) + 14;
+    box.style.transform = `translate(${Math.max(0, left)}px, ${Math.max(0, Math.min(sy(spec.y.max ?? 0) || 12, 40))}px)`;
+  };
+}
+
+// Strips of time, one per row: rows [{name, spans: [{from, to, color, title}]}] on a shared axis that lines
+// up with an xy chart drawn at the same width with the same marginLeft.
+export function lanes(el, { min, max, rows, ml = 60, mr = 16, fmt = String, label = '' }) {
+  el.classList.add('lanes');
+  onWidth(el, (W) => {
+    const rowH = 26, H = rows.length * rowH + 20, sx = (v) => ml + ((v - min) / (max - min)) * (W - ml - mr);
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">`;
+    rows.forEach((r, i) => {
+      s += `<text x="${ml - 10}" y="${i * rowH + 16}" text-anchor="end" class="lab">${esc(r.name)}</text><rect class="lane" x="${ml}" y="${i * rowH + 4}" width="${W - ml - mr}" height="16" rx="4"/>`;
+      for (const p of r.spans) s += `<rect x="${sx(p.from).toFixed(1)}" y="${i * rowH + 4}" width="${Math.max(1.5, sx(p.to) - sx(p.from)).toFixed(1)}" height="16" rx="2" style="fill:${p.color}"><title>${esc(p.title || '')}</title></rect>`;
+    });
+    s += niceTicks(min, max, W < 480 ? 4 : 6).map((t) => `<text x="${sx(t)}" y="${H - 3}" text-anchor="middle">${esc(fmt(t))}</text>`).join('');
+    el.innerHTML = `${s}</svg>`;
+  });
+}
+
+// Updates text only when it changed, so a page that ticks many times a second stays cheap and quiet.
+export function put(el, text) { if (el && el.textContent !== text) el.textContent = text; }
 
 export function legend(el, series) {
   el.classList.add('legend');

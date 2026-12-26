@@ -99,7 +99,7 @@ svg circle.fx-pop { transform-box: fill-box; transform-origin: center; animation
 .fx-still *, .fx-still *::before, .fx-still *::after { animation-play-state: paused !important; }
 .fx-still .fx-reveal { opacity: 1; transform: none; filter: none; transition: none; }
 .fx-still .fx-cursor { display: none; }
-@media (max-width: 760px) { .fx-dock button { width: 34px; height: 34px; } .fx-dock svg { width: 17px; height: 17px; } }
+@media (max-width: 760px) { .fx-dock button { width: 40px; height: 40px; } .fx-dock svg { width: 18px; height: 18px; } }
 @media print { .fx-bg, .fx-cursor, .fx-progress, .fx-dock, .fx-toast, .fx-scene { display: none !important; } .fx-hero { min-height: 0; box-shadow: none; } }
 
 @media (max-width: 760px) {

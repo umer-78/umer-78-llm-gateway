@@ -1,6 +1,8 @@
-// fx: the motion layer shared by every demo (see fx.css). It adds to a page and changes none of
-// its behaviour: a 3D hero from fx3d.js, aurora and progress, glass navigation with scroll spy,
-// blur-in reveals, spotlight and tilt on cards, number tickers and shimmer on the main action.
+// fx: the motion layer shared by every demo (see fx.css), built on Motion (vendor/motion.js). It adds
+// to a page and changes none of its behaviour: a 3D hero from fx3d.js, a title that springs in word by
+// word, navigation with a sliding marker, spring reveals, number tickers and buttons that answer a press.
+import { animate, inView, press, scroll, stagger } from './vendor/motion.js';
+
 const doc = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer: fine)').matches;
@@ -18,12 +20,7 @@ function layer(cls, html = '') {
 
 function progress() {
   const bar = layer('fx-progress');
-  let queued = false;
-  const update = () => { queued = false; const h = doc.scrollHeight - innerHeight; bar.style.setProperty('--p', h > 0 ? Math.min(1, scrollY / h).toFixed(4) : '0'); };
-  const soon = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', soon, { passive: true });
-  addEventListener('resize', soon);
-  update();
+  scroll(animate(bar, { scaleX: [0, 1] }, { ease: 'linear' }));
 }
 
 function cursor() {
@@ -55,6 +52,30 @@ function world(h, title) {
   }
 }
 
+// the title springs in word by word and the rest of the hero follows it
+function entrance(h, title) {
+  if (reduce || doc.classList.contains('fx-still') || scrollY > 40) return;
+  const rest = [...h.children].filter((el) => el !== title && !el.matches('.fx-scene, .fx-cue') && getComputedStyle(el).position !== 'absolute');
+  if (title && getComputedStyle(title).webkitTextFillColor === 'rgba(0, 0, 0, 0)') rest.unshift(title);    // a gradient title vanishes when its words move, so it moves whole
+  else if (title) {
+    const words = [];
+    for (const node of [...title.childNodes]) {
+      if (node.nodeType !== 3) { if (node.nodeType === 1) words.push(node); continue; }
+      const parts = node.textContent.split(/(\s+)/).map((w) => {
+        if (!w.trim()) return document.createTextNode(w);
+        const s = document.createElement('span');
+        s.textContent = w;
+        words.push(s);
+        return s;
+      });
+      node.replaceWith(...parts);
+    }
+    words.forEach((w) => { w.style.display = 'inline-block'; });
+    animate(words, { opacity: [0, 1], transform: ['translateY(.55em) rotate(3deg)', 'translateY(0em) rotate(0deg)'] }, { type: 'spring', stiffness: 170, damping: 19, delay: stagger(0.07) });
+  }
+  animate(rest, { opacity: [0, 1], transform: ['translateY(18px)', 'translateY(0px)'] }, { type: 'spring', stiffness: 150, damping: 21, delay: stagger(0.06, { startDelay: 0.16 }) }).then(() => rest.forEach((el) => { el.style.transform = ''; }));
+}
+
 function hero() {
   const h = document.querySelector('header.fx-hero, header.top, .wrap > header, main > header, body > header');
   if (!h) return;
@@ -62,12 +83,13 @@ function hero() {
   const title = h.querySelector('h1');
   if (title) title.classList.add('fx-title');
   if (doc.dataset.world) world(h, title);
+  entrance(h, title);
   h.querySelectorAll('.fx-stats b').forEach(ticker);
   h.querySelectorAll('.btn.primary, a.primary, button.primary').forEach((b) => b.classList.add('fx-shimmer'));
   const kind = doc.dataset.scene;
   if (kind === 'none') return;
-  let current = null;
-  const load = () => import('./fx3d.js').then((m) => { current?.stop(); current = m.mount(h, kind || 'ml'); }).catch(() => {});
+  let current = null;                          // a page whose scene needs its data first sets fxLive.ready to a promise
+  const load = () => Promise.resolve(globalThis.fxLive?.ready).then(() => import('./fx3d.js')).then((m) => { current?.stop(); current = m.mount(h, kind || 'ml'); }).catch((e) => console.warn('The 3D scene could not start:', e.message));
   if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 900 }); else setTimeout(load, 200);
   addEventListener('fx:theme', load);          // the scene picks its colours and blending from the theme
 }
@@ -93,6 +115,7 @@ function schemeMedia() {
   return schemeRules;
 }
 const systemDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const HOME = doc.dataset.theme || null;            // a page can be at home in one theme: <html data-theme="dark">
 const isDark = () => (doc.dataset.theme ? doc.dataset.theme === 'dark' : systemDark());
 function applyTheme(mode, announce = true) {       // 'light', 'dark', or null to follow the system
   const rules = schemeMedia();
@@ -316,7 +339,7 @@ function dock() {
   let hide = 0;
   say = (text) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => toast.classList.remove('on'), 1800); };
   const act = {
-    theme() { const next = isDark() ? 'light' : 'dark'; applyTheme(next === (systemDark() ? 'dark' : 'light') ? null : next); store.set('fx-theme', doc.dataset.theme || null); paint(); say(`${isDark() ? 'Dark' : 'Light'} theme`); },
+    theme() { const next = isDark() ? 'light' : 'dark', rest = HOME || (systemDark() ? 'dark' : 'light'); applyTheme(next === rest ? HOME : next); store.set('fx-theme', next === rest ? null : next); paint(); say(`${isDark() ? 'Dark' : 'Light'} theme`); },
     motion() { setStill(!doc.classList.contains('fx-still')); paint(); say(doc.classList.contains('fx-still') ? 'Motion paused' : 'Motion on'); },
     async share() {
       const url = location.href;
@@ -350,17 +373,32 @@ function nav() {
     if (!s.id) s.id = `s${i + 1}-${s.querySelector('h2').textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32)}`;
     if (picks.length < 6) picks.push(s);
   });
-  const home = bar.querySelector('.fx-home'), gh = bar.querySelector('.fx-gh');
+  const home = bar.querySelector('.fx-home'), out = [...bar.querySelectorAll('.fx-gh')];
   const short = (t) => { const w = t.replace(/[,:.].*$/, '').split(/\s+/); return w.length > 4 ? `${w.slice(0, 4).join(' ')}…` : w.join(' '); };
-  const links = picks.map((s) => { const a = document.createElement('a'); a.href = `#${s.id}`; a.textContent = short(s.querySelector('h2').textContent); return a; });
-  bar.replaceChildren(...[home, ...links, gh].filter(Boolean));
+  const links = picks.map((s) => { const a = document.createElement('a'); a.href = `#${s.id}`; a.textContent = s.dataset.nav || short(s.querySelector('h2').textContent); return a; });
+  const mark = document.createElement('i');
+  mark.className = 'fx-mark';
+  mark.setAttribute('aria-hidden', 'true');
+  bar.replaceChildren(...[mark, home, ...links, ...out].filter(Boolean));
   if (!links.length) return;
+  let now = null;
+  const go = (a) => {          // the marker slides to the section on screen
+    if (a === now) return;
+    const first = !now;
+    now = a;
+    if (!a) { animate(mark, { opacity: 0 }, { duration: 0.2 }); return; }
+    const to = { x: a.offsetLeft, width: a.offsetWidth, opacity: 1 };
+    animate(mark, to, reduce || first ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 });
+    if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: a.offsetLeft - 60, behavior: reduce ? 'auto' : 'smooth' });
+  };
   const seen = new Map();
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
     let best = null, top = 0;
     for (const [id, r] of seen) if (r > top) { top = r; best = id; }
-    links.forEach((a) => a.setAttribute('aria-current', String(a.hash === `#${best}`)));
+    let on = null;
+    links.forEach((a) => { const is = a.hash === `#${best}`; a.setAttribute('aria-current', String(is)); if (is) on = a; });
+    go(on);
   }, { threshold: [0, 0.2, 0.5, 0.8], rootMargin: '-15% 0px -45% 0px' });
   picks.forEach((s) => io.observe(s));
 }
@@ -381,26 +419,30 @@ function ticker(el) {
   }
   parts.push(text.slice(at));
   const fmt = (v, t) => { const s = v.toFixed(t.decimals); if (!t.commas) return s; const [i, d] = s.split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? `.${d}` : ''); };
-  const start = performance.now(), dur = 1300;
   el.style.fontVariantNumeric = 'tabular-nums';
-  const step = (now) => {
-    const u = Math.min(1, (now - start) / dur), k = 1 - Math.pow(2, -10 * u);
-    let n = 0;
-    el.textContent = parts.map((p) => (p === null ? fmt(targets[n].value * (u < 1 ? k : 1), targets[n++]) : p)).join('');
-    if (u < 1) requestAnimationFrame(step); else el.textContent = text;
-  };
-  requestAnimationFrame(step);
+  animate(0, 1, {
+    duration: 1.3, ease: [0.16, 1, 0.3, 1],
+    onUpdate(k) { let n = 0; el.textContent = parts.map((p) => (p === null ? fmt(targets[n].value * k, targets[n++]) : p)).join(''); },
+    onComplete() { el.textContent = text; },
+  });
 }
 
-const revealer = !reduce && 'IntersectionObserver' in window && new IntersectionObserver((entries) => {
-  entries.forEach((e) => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('fx-in');
-    e.target.querySelectorAll('.kpi .big, .fx-stats b').forEach(ticker);
-    if (e.target.matches('.kpi')) e.target.querySelectorAll('.big').forEach(ticker);
-    revealer.unobserve(e.target);
-  });
-}, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+// a section arrives as a set: its heading, words, controls and content spring up one after another
+function reveal(el) {
+  if (el.dataset.fxr) return;
+  el.dataset.fxr = '1';
+  if (reduce || legacyMotion || doc.classList.contains('fx-still')) return;
+  const r = el.getBoundingClientRect();
+  if (r.top < innerHeight * 0.92 && performance.now() > 2500) return;        // added while on screen: show it at once
+  const parts = el.matches('.kpis, .grid2, .grid3') ? [...el.children] : [el];
+  parts.forEach((p) => { p.style.opacity = '0'; });
+  inView(el, () => {
+    animate(parts, { opacity: [0, 1], transform: ['perspective(1100px) translateY(34px) rotateX(7deg)', 'perspective(1100px) translateY(0px) rotateX(0deg)'] },
+      { type: 'spring', stiffness: 120, damping: 20, delay: stagger(0.07) }).then(() => parts.forEach((p) => { p.style.transform = ''; p.style.opacity = ''; }));
+    el.querySelectorAll('.kpi .big, .fx-stats b').forEach(ticker);
+  }, { amount: 0.12, margin: '0px 0px -6% 0px' });
+}
+addEventListener('fx:motion', () => { if (doc.classList.contains('fx-still')) document.querySelectorAll('[data-fxr]').forEach((el) => { for (const p of [el, ...el.children]) p.style.opacity = ''; }); });
 
 function enhance(root = document) {
   root.querySelectorAll(CARDS).forEach((c) => {
@@ -409,19 +451,19 @@ function enhance(root = document) {
     c.classList.add('fx-spot');
     if (fine && !reduce && c.matches('.kpi')) c.classList.add('fx-tilt');
   });
-  if (!revealer || legacyMotion) return;
-  const groups = new Map();
-  root.querySelectorAll('main > section, main > .grid2 > section, .kpis > .kpi, main > .card, .qlist > .q').forEach((el) => {
-    if (el.dataset.fxr) return;
-    el.dataset.fxr = '1';
-    const i = groups.get(el.parentElement) || 0;
-    groups.set(el.parentElement, i + 1);
-    el.style.setProperty('--d', `${Math.min(i, 8) * 70}ms`);
-    const r = el.getBoundingClientRect();
-    if (r.top < innerHeight * 0.92 && r.bottom > 0 && document.readyState === 'complete' && performance.now() > 2500) { el.classList.add('fx-reveal', 'fx-in'); return; }
-    el.classList.add('fx-reveal');
-    revealer.observe(el);
-  });
+  root.querySelectorAll('main > section, main > .grid2, main > .grid3, main > .kpis, main > .card').forEach(reveal);
+}
+
+// a button gives under a press and springs back
+function presses() {
+  if (reduce) return;
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('.btn, .fx-act, .seg button, .fx-chip');
+    if (!b || b.dataset.fxPress) return;
+    b.dataset.fxPress = '1';
+    press(b, () => { animate(b, { scale: 0.95 }, { duration: 0.09 }); return () => animate(b, { scale: 1 }, { type: 'spring', stiffness: 520, damping: 17 }); });
+    animate(b, { scale: [1, 0.95, 1] }, { duration: 0.28 });
+  }, { passive: true });
 }
 
 // pointer effects, delegated: one listener for every card on the page
@@ -451,7 +493,7 @@ function start() {
   if (doc.dataset.fxDone) return;
   doc.dataset.fxDone = '1';
   const saved = store.get('fx-theme');
-  if (saved === 'light' || saved === 'dark') applyTheme(saved, false);
+  if (saved === 'light' || saved === 'dark') applyTheme(saved, false); else if (HOME) applyTheme(HOME, false);
   if (store.get('fx-still')) doc.classList.add('fx-still');
   layer('fx-bg', '<i></i><i></i><i></i><b></b>');
   dock();
@@ -461,6 +503,7 @@ function start() {
   nav();
   enhance();
   pointer();
+  presses();
   // the page's starting state is whatever it shows the moment someone first reaches for it
   for (const type of ['pointerdown', 'keydown', 'focusin']) document.addEventListener(type, arm, true);
   for (const type of ['input', 'change', 'click']) document.addEventListener(type, linkSoon, true);
