@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "fakeredis>=2.23"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "fakeredis>=2.23", "pytest-cov>=6", "mypy>=1.15", "types-PyYAML"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -27,3 +27,11 @@ testpaths = ["tests"]
 
 [tool.setuptools]
 packages = ["gateway"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true

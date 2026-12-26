@@ -1,0 +1,38 @@
+/* this page's own pieces: the control room */
+.bar-top { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.clock { font: 600 15px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--w-gold); }
+:root[data-world][data-look] .card h3 { margin: 22px 0 10px; font: 600 15px/1.3 var(--font); letter-spacing: 0; }
+.provs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.prov { --s: var(--good); padding: 16px; border: 1px solid var(--line); border-top: 3px solid var(--s); border-radius: 6px; background: color-mix(in srgb, var(--w-ink) 3%, transparent); transition: border-color .3s; }
+.prov.open { --s: var(--bad); } .prov.half { --s: var(--warn); }
+.prov header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.prov header b { font-size: 18px; }
+.prov .model { margin: 2px 0 12px; font-size: 12.5px; color: var(--muted); }
+.meter { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12.5px; color: var(--muted); }
+.meter div { display: flex; justify-content: space-between; gap: 8px; }
+.meter b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.meter i { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.meter i::after { content: ""; display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--c, var(--good)); border-radius: 3px; transition: width .3s; }
+.prov .seg { width: 100%; margin-top: 2px; }
+.prov .seg button { flex: 1; padding: 8px 6px; min-height: 38px; white-space: nowrap; }
+:root[data-world="luxe"] .prov .seg button.seg-b { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.live-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 32px; }
+.log { list-style: none; margin: 0; padding: 0; height: 268px; overflow: auto; font-size: 13.5px; line-height: 1.45; }
+.log li { display: grid; grid-template-columns: 58px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.log time { font: 600 12px/1.6 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.log .bad { color: var(--bad); } .log .good { color: var(--good); } .log .warn { color: var(--warn); }
+.hops { display: grid; gap: 6px; min-height: 190px; align-content: start; }
+.hop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.hop .id { font: 600 12px/1 var(--mono); color: var(--muted); min-width: 92px; }
+.hop .end { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 28px; font-size: 14px; }
+.dials label { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; color: var(--muted); }
+.dials input[type=range] { grid-column: 1 / -1; width: 100%; }
+.dials output { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dials .check { display: flex; align-items: center; gap: 10px; }
+.dials .check input { width: 20px; height: 20px; accent-color: var(--w-gold); }
+#benchmark .kpis { margin: 4px 0 20px; }
+#tlLanes { margin-top: 6px; }
+@media (max-width: 900px) { .live-grid { grid-template-columns: 1fr; } .log { height: 210px; } }
+.bar-top .controls { margin: 0; }
+:root[data-world][data-look] .how h3 { margin: 0 0 6px; font-size: 16px; }

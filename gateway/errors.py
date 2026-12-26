@@ -26,12 +26,12 @@ class ProviderError(Exception):
         self.status = status
 
 
-def counts_against_provider(kind: str) -> bool:
-    return KINDS[kind][0]
+def counts_against_provider(kind: str | None) -> bool:
+    return kind is not None and KINDS[kind][0]
 
 
-def worth_failover(kind: str) -> bool:
-    return KINDS[kind][1]
+def worth_failover(kind: str | None) -> bool:
+    return kind is not None and KINDS[kind][1]
 
 
 def classify_http(status: int, body: str = "") -> str:

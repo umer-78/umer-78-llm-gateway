@@ -1,0 +1,116 @@
+/* fx-live: the live stage. The hero shows the project working, not a picture of it: labels sit on the
+   3D scene, a console under the words drives it, and the sections below split into words and tool on a
+   wide screen. Same file in every project; the colours come from the page's world. */
+
+/* words on the scene */
+.fx-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fx-label { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font: 600 12px/1.25 var(--font, system-ui); letter-spacing: .01em; color: var(--w-ink, var(--text)); padding: 3px 8px; border-radius: 7px;
+  background: color-mix(in srgb, var(--w-bg, var(--bg)) 74%, transparent); transition: opacity .3s, color .3s; will-change: transform; }
+.fx-label.on { opacity: 1; }
+.fx-label.dim { color: var(--w-dim, var(--muted)); font-weight: 500; }
+.fx-label.good { color: var(--good); }
+.fx-label.bad { color: var(--bad); }
+.fx-label.warn { color: var(--warn); }
+.fx-label.big { font-size: 14px; }
+.fx-label.code { font-family: var(--mono); font-size: 12px; }
+@media (max-width: 760px) { .fx-label { padding: 2px 6px; } .fx-label.big { font-size: 12.5px; } .fx-label.wide { display: none; } }
+html[data-world] body header.fx-hero.fx-hero { touch-action: pan-y; }
+
+/* the console: what the scene is doing, and the buttons that change it */
+html[data-world] body header.fx-hero > .fx-live { display: grid; gap: 14px; width: 100%; margin-top: 6px; padding: 16px 18px !important; text-align: left; border: 1px solid var(--w-line); border-radius: min(var(--w-radius), 18px);
+  background: color-mix(in srgb, var(--w-bg-2) 84%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 30px 60px -40px rgb(0 0 0 / .7); }
+.fx-live-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 12px 20px; }
+.fx-live-stats > div { min-width: 0; }
+.fx-live-stats b { display: block; font: 700 clamp(21px, 2vw, 28px)/1.1 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--w-ink); }
+.fx-live-stats span { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.35; color: var(--w-dim); }
+.fx-live-stats .good b { color: var(--good); }
+.fx-live-stats .bad b { color: var(--bad); }
+.fx-live-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fx-live-note { margin: 0 !important; font-size: 12.5px !important; line-height: 1.45 !important; color: var(--w-dim); max-width: none !important; }
+:root[data-world][data-world] body button.fx-act.fx-act { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--w-line); border-radius: min(var(--w-radius), 12px); background: color-mix(in srgb, var(--w-ink) 5%, transparent); color: var(--w-ink);
+  font: 600 13.5px/1.15 var(--font); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+:root[data-world][data-world] body button.fx-act.fx-act:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+:root[data-world][data-world] body button.fx-act[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+:root[data-world][data-world] body button.fx-act.hot { border-color: color-mix(in srgb, var(--bad) 60%, transparent); color: var(--bad); }
+:root[data-world][data-world] body button.fx-act.hot:hover { background: var(--bad-soft); }
+:root[data-world][data-world] body button.fx-act:disabled { opacity: .45; cursor: default; }
+@media (min-width: 761px) {
+  html[data-world]:is([data-hero="center"], [data-hero="band"]) body header.fx-hero > .fx-live { max-width: min(900px, 92vw) !important; }
+  html[data-world]:not([data-hero="center"]):not([data-hero="band"]) body header.fx-hero > .fx-live { max-width: min(620px, 46vw) !important; }
+}
+
+/* the stage runs up behind the navigation, so there is no seam above it */
+html[data-world][data-live] body .fx-nav + header.fx-hero.fx-hero { margin-top: -58px; }
+.fx-progress { background: linear-gradient(90deg, var(--w-gold, var(--accent)), var(--fx-2)); box-shadow: none; }
+
+/* a hero with a console says less and starts higher */
+html[data-world][data-live] body header.fx-hero.fx-hero { padding-top: 88px; padding-bottom: clamp(26px, 5vh, 56px); gap: 13px; }
+html[data-world][data-live][data-world] body header.fx-hero :is(h1, .fx-title) { font-size: clamp(42px, min(6.6vw, 11vh), 108px) !important; }
+html[data-world][data-live] body header.fx-hero .lede { font-size: clamp(16px, 1.35vw, 20px); line-height: 1.5; color: color-mix(in srgb, var(--w-ink) 82%, var(--w-dim)); margin: 2px 0 6px; max-width: 60ch; text-wrap: pretty; }
+html[data-world][data-live] .fx-cue { display: none; }
+@media (max-width: 760px) {
+  html[data-world][data-live] body header.fx-hero.fx-hero { min-height: 0; padding: min(46svh, 380px) 18px 28px; }
+  html[data-world][data-live] body header.fx-hero .fx-scene.fx-scene { bottom: auto !important; height: min(50svh, 420px) !important; -webkit-mask-image: linear-gradient(#000 82%, transparent) !important; mask-image: linear-gradient(#000 82%, transparent) !important; }
+  html[data-world][data-live] body header.fx-hero::before, html[data-world][data-live] body header.fx-hero::after { display: none; }
+  html[data-world] body header.fx-hero > .fx-live { padding: 14px !important; }
+  .fx-live-stats { grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
+  .fx-live-stats span { font-size: 12px; }
+  .fx-live-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .fx-live-acts .fx-act { justify-content: center; text-align: center; }
+  :root[data-world][data-world] body button.fx-act.fx-act { min-height: 44px; }
+}
+
+/* navigation: a marker slides to the section on screen */
+.fx-nav { position: sticky; }
+.fx-nav .fx-mark { position: absolute; left: 0; top: 6px; bottom: 6px; width: 10px; opacity: 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 16%, transparent); pointer-events: none; }
+.fx-nav a { position: relative; }
+.fx-nav a[aria-current="true"] { background: none; color: var(--text); }
+.fx-nav .fx-gh { margin-left: 0; }
+.fx-nav .fx-gh:first-of-type, .fx-nav a:not(.fx-gh) + .fx-gh { margin-left: auto; }
+.fx-progress { transform: none; transform-origin: 0 50%; }
+
+/* the nav and dock are solid, whatever the world's panels are */
+:root[data-world] :is(.fx-nav, .fx-dock) { background: color-mix(in srgb, var(--w-bg-2) 92%, transparent); border-color: var(--w-line-soft); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/* sections: words on the left, the tool on the right */
+@media (min-width: 1080px) {
+  .card.split { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 56px); align-items: start; }
+  .card.split > * { grid-column: 2; min-width: 0; }
+  .card.split > :is(h2, .sub, .say) { grid-column: 1; }
+  .card.split > h2 { grid-row: 1; }
+  .card.split > .sub { grid-row: 2; }
+  .card.split > .say { grid-row: 3; }
+  .card.split > .tool { grid-row: 1 / span 6; }
+}
+.card p.sub { font-size: 15px; line-height: 1.6; max-width: 68ch; }
+.card p.sub b { color: var(--text); }
+.say { margin: 14px 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: 14.5px; line-height: 1.55; }
+.say b { color: var(--text); }
+.tool { min-width: 0; }
+.tool > * + * { margin-top: 16px; }
+
+/* steps of how it works, numbered, each with the file that does it */
+.how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; counter-reset: how; }
+.how li { counter-increment: how; padding: 16px; border: 1px solid var(--line); border-radius: min(var(--w-radius, 14px), 14px); background: color-mix(in srgb, var(--w-ink, var(--text)) 3%, transparent); min-width: 0; }
+.how li::before { content: counter(how); display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 10px; border-radius: 50%; font: 700 12.5px/1 var(--mono); color: var(--accent); border: 1.5px solid var(--accent); }
+.how h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: -.01em; }
+.how p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.how a { font: 600 12px/1.4 var(--mono); overflow-wrap: anywhere; }
+.stack { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.stack li { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font: 600 12px/1.4 var(--mono); color: var(--muted); }
+
+details.more { margin-top: 14px; }
+details.more > summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); padding: 6px 0; }
+details.more > summary:hover { color: var(--text); }
+details.more[open] > summary { color: var(--text); margin-bottom: 8px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 11%, transparent); }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.good { --c: var(--good); } .chip.bad { --c: var(--bad); } .chip.warn { --c: var(--warn); }
+.fx-chip { min-height: 36px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 500 13.5px/1.3 var(--font); cursor: pointer; text-align: left; }
+.fx-chip:hover, .fx-chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+input[type=range] { min-height: 28px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* links lean toward the ink, so an accent that is bright on a button still reads as text */
+:root[data-world] :is(main, footer) a:not(.btn):not(.fx-act) { color: color-mix(in srgb, var(--accent) 78%, var(--w-ink)); }

@@ -8,3 +8,6 @@ bench/out/
 # production secrets
 deploy/.env.prod
 .env.prod
+node_modules
+.coverage
+.mypy_cache/

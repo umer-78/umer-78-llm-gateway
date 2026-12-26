@@ -9,6 +9,7 @@ longer than `hedge_after_s`, keep whichever answers first and cancel the other.
 """
 import asyncio
 import random
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from .breaker import Breakers
@@ -44,7 +45,7 @@ class Outcome:
 
 
 class Router:
-    def __init__(self, providers: dict[str, Provider], classes: dict[str, ClassConfig], breakers: Breakers,
+    def __init__(self, providers: Mapping[str, Provider], classes: dict[str, ClassConfig], breakers: Breakers,
                  health: HealthTracker, metrics: Metrics, clock: Clock, resilience: Resilience,
                  rng: random.Random | None = None):
         self.providers, self.classes = providers, classes
@@ -94,15 +95,15 @@ class Router:
                 await self.clock.sleep(0.5 * 2 ** k * self.rng.uniform(0.5, 1.0))
         return False
 
-    async def _hedged(self, first, second, request, class_name, cls, out: Outcome) -> bool:
-        a = asyncio.ensure_future(self._call(*first, request, class_name, cls, out))
+    async def _hedged(self, first: tuple[str, bool], second: tuple[str, bool], request, class_name, cls, out: Outcome) -> bool:
+        a = asyncio.ensure_future(self._call(first[0], first[1], request, class_name, cls, out))
         done, _ = await asyncio.wait({a}, timeout=self.clock.to_real(cls.hedge_after_s))
         if a in done:
             # The first answered (or failed) in time, so there is nothing to race.
             if a.result():
                 return True
             return await self._with_retries(second, request, class_name, cls, out)
-        b = asyncio.ensure_future(self._call(*second, request, class_name, cls, out, hedge=True))
+        b = asyncio.ensure_future(self._call(second[0], second[1], request, class_name, cls, out, hedge=True))
         pending = {a, b}
         while pending:
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
@@ -117,7 +118,8 @@ class Router:
     async def _call(self, name, probe, request, class_name, cls, out: Outcome, hedge=False) -> bool:
         provider = self.providers[name]
         t0 = self.clock.now()
-        kind, completion = None, None
+        kind: str | None = None
+        completion: Completion | None = None
         try:
             completion = await asyncio.wait_for(provider.complete(request, cls.timeout_s), self.clock.to_real(cls.timeout_s))
         except TimeoutError:
@@ -149,7 +151,7 @@ class Router:
                 await self.breakers.after_call(name, ok, probe)
         self.metrics.requests.labels(name, class_name, "ok" if ok else kind).inc()
         self.metrics.latency.labels(name).observe(latency)
-        cost = provider.cost(completion.input_tokens, completion.output_tokens) if ok else 0.0
+        cost = provider.cost(completion.input_tokens, completion.output_tokens) if completion else 0.0
         out.attempts.append(Attempt(name, ok, kind, latency, cost, probe, hedge))
         if ok and out.completion is None:
             out.completion, out.provider = completion, name
