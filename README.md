@@ -4,24 +4,32 @@
 
 [![LLM Gateway: the live demo](.github/preview.jpg)](https://umer-78.github.io/umer-78-llm-gateway/)
 
-**A self-healing LLM gateway that kept 92.2% of interactive requests answered through
-four minutes of scripted provider outages, against 74.4% when calling one provider
-directly, finished 100% of deferrable work, and attributed every dollar to a tenant and a
-feature.**
+**When an AI provider goes down, this gateway moves your requests to another one before your users notice.**
+In a four-minute run with two scripted minutes of provider trouble it answered 92.2% of live requests, against
+74.4% when calling one provider directly. It also finished all the work that could wait, and put every dollar
+on the customer and feature that spent it.
 
-One OpenAI-compatible endpoint in front of several model providers. Each provider gets a
-circuit breaker fed by a rolling health window in Redis; open breakers are skipped, half-open
-ones are probed with a small share of traffic until they recover on their own. Latency-sensitive
-requests are hedged, deferrable ones are queued through an outage, and a chaos endpoint breaks
-providers on demand so all of it can be watched on a Grafana board.
+**[Break a provider yourself](https://umer-78.github.io/umer-78-llm-gateway/)** on the live page. It runs this
+gateway's rules in your browser against simulated providers, with every dial exposed, next to what a direct call
+and client-side retries do with the same traffic.
+
+It is one OpenAI-compatible address in front of several AI providers, and it does five things:
+
+- **Circuit breaker:** when a provider fails or slows down, stop sending it work. Later, send a trickle of test
+  requests ("half open") until it proves healthy, then let the rest back in.
+- **Rolling health window:** each provider's last 30 seconds of answers, errors and speed, kept in Redis. The
+  breaker decides on these.
+- **Hedging:** if a live request waits too long, ask a second provider as well and use whichever answers first.
+- **Queue:** work that can wait (a "deferrable" request) is kept through an outage and finished afterwards.
+- **Chaos switch:** break a provider on purpose and watch all of this on a Grafana board.
 
 ## Result
 
-The same 1,440 requests (5/s interactive, 1/s batch, two tenants, three features) sent through
-three setups while providers fail on a schedule: `alpha` returns 503s from 60 to 120 s, every
+One recorded run: the same 1,440 requests (5/s interactive, 1/s batch, two tenants, three features) sent
+through three setups while providers fail on a schedule: `alpha` returns 503s from 60 to 120 s, every
 provider is down from 100 to 115 s, and `alpha` answers 6 s slower from 150 to 210 s.
 
-| Setup | Interactive answered | p50 | p95 | Batch completed | Spend |
+| Setup | Interactive answered | Typical wait (p50) | Slowest 5% start at (p95) | Batch completed | Spend |
 |---|---:|---:|---:|---:|---:|
 | Call one provider directly | **74.4%** | 1.11 s | 7.25 s | 93.3% | $1.70 |
 | Client-side retries (3, same provider) | **76.1%** | 1.13 s | 7.24 s | 94.6% | $1.74 |
@@ -31,8 +39,13 @@ provider is down from 100 to 115 s, and `alpha` answers 6 s slower from 150 to 2
 
 When alpha started failing at 60 s its breaker opened **1.8 s** later; when it recovered at 120 s the half-open probes closed it again **6.2 s** later, with no one touching it. When alpha turned slow at 150 s the breaker opened on latency after **5.0 s**, and traffic moved to beta.
 
-Reproduce it with `python -m bench.chaos` (about four minutes, needs Redis) or
-`python -m bench.chaos --fake-redis`. The providers are simulated: the numbers measure the
+**How much it varies.** Hedges and timeouts race the real clock, so no two runs are identical. Over five runs of the same
+traffic: 91.8 to 92.7% answered, the breaker opened 1.8 s into the outage every time and 4.3 to 5.1 s into the slow
+phase, alpha was back 4.8 to 11.5 s after it recovered, 28 to 34 requests were hedged, and the gateway spent $1.79 to
+$1.85. On a busy machine the latency rule can trip early, because the machine itself adds the delay.
+
+Reproduce it with `python -m bench.chaos --scale 0.25` (about four minutes, needs Redis; add `--fake-redis` to go
+without). Leave out `--scale` for a quicker, rougher run. The providers are simulated: the numbers measure the
 gateway's recovery logic, not any model's quality or any vendor's real uptime. Raw output is in
 [`docs/bench-v2.txt`](docs/bench-v2.txt) and [`docs/bench-v2.json`](docs/bench-v2.json).
 
@@ -99,7 +112,7 @@ The first version ran the same benchmark and got 90.1% interactive availability,
 2. **Hedging hid a slow provider from its breaker.** When alpha went 6 s slow, every call to it
    was hedged at 2.5 s and cancelled when beta answered, and a cancelled call recorded nothing.
    Alpha looked healthy for the whole minute, its breaker never opened, 300 requests paid for two
-   calls, and cancelled legs were 25% of all spend. A cancelled leg now records the time it ran
+   calls, and cancelled legs were 24% of all spend. A cancelled leg now records the time it ran
    as a lower bound on its latency, and a cancelled probe counts as a failed one: the slow phase now opens alpha's breaker after 5.0 s, hedged requests fell from 300 to 34, and spend on lost hedges from 24% to 3%.
 3. **One latency budget tripped a healthy model.** The small self-hosted model answers in about
    1.4 s with a p95 near 2.5 s. With a 3 s budget for everyone, and "p95" over a 30-second window
@@ -111,10 +124,25 @@ The first version ran the same benchmark and got 90.1% interactive availability,
    Transitions are now compare-and-set inside a Redis transaction: exactly one request makes each
    move, which also keeps several gateway replicas from fighting over it.
 
-Also not done: streaming responses (the endpoint refuses `stream: true`), and a run against real
+**Not done:** streaming responses (the endpoint refuses `stream: true`), and a run against real
 providers, which needs API keys. The first benchmark also ran at 20x time compression, where the
 harness itself used enough CPU to add latency; it now runs at 4x, and v1 was re-measured at 4x
 for the comparison above.
+
+## The live page
+
+[`docs/gateway-sim.js`](docs/gateway-sim.js) is a port of `breaker.py`, `health.py` and `router.py` to a virtual clock,
+so a visitor can break a provider and watch the real rules react. Two tests keep it honest
+([`tests/test_browser_sim.py`](tests/test_browser_sim.py)): 25 random call histories go through both the Python breaker
+and the port, which must open, probe and close at the same moments; and the port replays the benchmark's outages and must
+land on the recorded results. Averaged over five seeds it stays within 2.5 points of every availability in the table above.
+
+| The control room | On a phone |
+|---|---|
+| ![Three provider cards, a live chart of answered requests and the gateway's decisions](docs/screens/control-room.jpg) | <img src="docs/screens/phone.jpg" width="260" alt="The gateway demo on a phone with alpha broken"> |
+
+The page is plain HTML and ES modules with no build step. Animation is [Motion](https://motion.dev) and the scene is
+[three.js](https://threejs.org), both served from [`docs/vendor`](docs/vendor).
 
 ## Run it
 
@@ -168,11 +196,13 @@ setup and support option is on the [pricing page](https://umer-78.github.io/umer
 
 ```bash
 pip install -e '.[dev]'
-pytest -q                                     # breaker, health, router, queue and API tests
-python -m bench.chaos --check                 # fails unless failover beats a direct call
+pytest -q --cov=gateway                       # 60 tests: breaker, health, router, queue, API, providers, the page's port
+mypy gateway
+python -m bench.chaos --check --fake-redis    # fails unless failover beats a direct call
+npm install --no-save puppeteer-core@24 axe-core@4 && node tests/page.mjs   # the live page in a real browser
 ```
 
-CI runs both on every push, so the failover logic is re-proven each time, not asserted once.
+CI runs all of them on every push.
 
 ## Licence
 
