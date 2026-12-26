@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en" data-scene="gateway" data-look="geist" data-hero="center" data-card="soft" data-motif="diag" data-backdrop="dust" data-world="luxe">
+<html lang="en" data-scene="gateway" data-look="geist" data-hero="center" data-card="soft" data-motif="diag" data-backdrop="dust" data-world="luxe" data-theme="dark" data-live>
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LLM Gateway · Umer Hashmi</title>
-  <meta name="description" content="A self-healing LLM gateway that answered 92.2% of interactive requests through four minutes of scripted provider outages, against 74.4% calling one provider directly — replayed here second by second from the real benchmark.">
-  <meta name="theme-color" content="#008830">
+  <meta name="description" content="Break an AI provider and watch the gateway route around it in seconds. A live simulator running the gateway's own rules, plus the recorded benchmark: 92.2% of interactive requests answered in a four-minute run with two minutes of provider trouble, against 74.4% calling one provider directly.">
+  <meta name="theme-color" content="#070605">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Umer Hashmi · projects">
   <meta property="og:title" content="LLM Gateway · Umer Hashmi">
-  <meta property="og:description" content="92.2% of interactive requests answered through four minutes of provider outages, against 74.4% direct — circuit breakers, hedging and a queue, replayed from the benchmark.">
+  <meta property="og:description" content="Break an AI provider and watch the gateway route around it in seconds. 92.2% of requests answered in a four-minute run with two minutes of provider trouble, against 74.4% direct.">
   <meta property="og:url" content="https://umer-78.github.io/umer-78-llm-gateway/">
   <meta property="og:image" content="https://umer-78.github.io/umer-78-llm-gateway/og.jpg">
   <meta property="og:image:alt" content="LLM Gateway: interactive success rate through scripted outages">
@@ -19,72 +19,109 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;800&family=Geist+Mono:wght@400;600&display=swap" id="fx-fonts">
   <link rel="stylesheet" href="kit.css">
-  <link rel="stylesheet" href="fx.css"><link rel="stylesheet" href="fx-world.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
+  <link rel="stylesheet" href="fx.css"><link rel="stylesheet" href="fx-world.css"><link rel="stylesheet" href="fx-live.css"><link rel="stylesheet" href="page.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
   <style>:root { --accent: #047857; --fx-2: #0ea5e9; --fx-3: #f59e0b; --on-accent: #fff; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent: #34d399; --on-accent: #06281d; } }</style>
 <style id="fx-look">:root[data-look] { --font: 'Geist', system-ui, -apple-system, "Segoe UI", sans-serif; --fx-display: 'Geist', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --fx-display-weight: 800; --fx-tracking: -0.04em; --fx-title-case: none; --fx-radius: 2px; --fx-hero-radius: 12px; --fx-control-radius: 4px; --accent: #008830; --accent-hover: #027329; --accent-soft: #e5f8e6; --accent-glow: rgb(0 136 48 / 0.16); --on-accent: #ffffff; --fx-2: #c85898; --fx-3: #1bafd6; --bg: #f4fbf5; --bg-elevated: #fbfefb; --surface: #fcfffd; --surface-2: #eef6ee; --surface-3: #e4eee5; --border: #d7e1d7; --border-strong: #bcc8bd; --line: #d7e1d7; }
 @media (prefers-color-scheme: dark) { :root[data-look]:not([data-theme="light"]) { --accent: #4bb15d; --accent-hover: #6ac277; --accent-soft: rgb(75 177 93 / 0.14); --accent-glow: rgb(75 177 93 / 0.2); --on-accent: #08150a; --fx-2: #f18ac2; --fx-3: #2cd1fe; --bg: #09120a; --bg-elevated: #0f1910; --surface: #121d13; --surface-2: #1a251b; --surface-3: #242f24; --border: #2a332b; --border-strong: #3c453c; --line: #2a332b; } }
 :root[data-look][data-theme="dark"] { --accent: #4bb15d; --accent-hover: #6ac277; --accent-soft: rgb(75 177 93 / 0.14); --accent-glow: rgb(75 177 93 / 0.2); --on-accent: #08150a; --fx-2: #f18ac2; --fx-3: #2cd1fe; --bg: #09120a; --bg-elevated: #0f1910; --surface: #121d13; --surface-2: #1a251b; --surface-3: #242f24; --border: #2a332b; --border-strong: #3c453c; --line: #2a332b; }</style>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js" data-fx>
-<link rel="modulepreload" href="fx3d.js" data-fx>
+<link rel="modulepreload" href="vendor/motion.js">
 <link rel="canonical" href="https://umer-78.github.io/umer-78-llm-gateway/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23008830'/><text x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='system-ui,sans-serif' font-weight='700'>L</text></svg>">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "LLM Gateway · Umer Hashmi", "url": "https://umer-78.github.io/umer-78-llm-gateway/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Umer Hashmi", "url": "https://umer-78.github.io/"}, "description": "A self-healing LLM gateway that answered 92.2% of interactive requests through four minutes of scripted provider outages, against 74.4% calling one provider directly — replayed here second by second from the real benchmark.", "image": "https://umer-78.github.io/umer-78-llm-gateway/og.jpg", "sameAs": "https://github.com/umer-78/umer-78-llm-gateway"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "LLM Gateway · Umer Hashmi", "url": "https://umer-78.github.io/umer-78-llm-gateway/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Umer Hashmi", "url": "https://umer-78.github.io/"}, "description": "Break an AI provider and watch the gateway route around it in seconds. A live simulator running the gateway's own rules, plus the recorded benchmark: 92.2% of interactive requests answered in a four-minute run with two minutes of provider trouble, against 74.4% calling one provider directly.", "image": "https://umer-78.github.io/umer-78-llm-gateway/og.jpg", "sameAs": "https://github.com/umer-78/umer-78-llm-gateway"}</script>
 </head>
 <body>
   <div class="wrap">
     <nav class="fx-nav" aria-label="On this page"><a class="fx-home" href="https://umer-78.github.io/">← All projects</a><a class="fx-gh" href="pricing.html">Pricing</a><a class="fx-gh" href="https://github.com/umer-78/umer-78-llm-gateway">GitHub</a></nav>
     <header class="fx-hero">
-      <span class="fx-eyebrow">LLM infrastructure · Python</span>
+      <span class="fx-eyebrow">Live simulator · Python</span>
       <h1>LLM Gateway</h1>
-      <p class="lede">One OpenAI-compatible endpoint in front of several model providers. Each provider gets a circuit breaker fed by a rolling health window; open breakers are skipped, half-open ones are probed until they recover on their own. Latency-sensitive requests are hedged, deferrable ones are queued through an outage. Below is the real benchmark &mdash; the same 1,440 requests sent three ways while providers fail on a schedule &mdash; replayed second by second.</p>
-      <div class="links"><a class="btn primary" href="#timeline">Watch it survive an outage</a><a class="btn" href="https://github.com/umer-78/umer-78-llm-gateway">Code and method</a><a class="btn" href="pricing.html">Pricing &amp; support</a></div>
-      <div class="fx-tags"><div><span>python</span><span>fastapi</span><span>redis</span><span>circuit breaker</span><span>failover</span><span>hedging</span></div></div>
+      <p class="lede">When an AI provider goes down, this gateway moves your requests to another one before your users notice. Break a provider and watch.</p>
+      <div class="fx-live" role="group" aria-label="Live simulator">
+        <div class="fx-live-stats">
+          <div id="hGw"><b>100%</b><span>answered through the gateway</span></div>
+          <div id="hDir"><b>100%</b><span>answered calling alpha directly</span></div>
+          <div id="hRe"><b>–</b><span id="hReNote">break something to time its reaction</span></div>
+        </div>
+        <div class="fx-live-acts">
+          <button type="button" class="fx-act hot" data-do="alpha-down">Break alpha</button>
+          <button type="button" class="fx-act" data-do="alpha-slow">Make alpha slow</button>
+          <button type="button" class="fx-act" data-do="all-down">Break all three</button>
+          <button type="button" class="fx-act" data-do="fix">Fix everything</button>
+        </div>
+        <p class="fx-live-note">Runs in your browser on the gateway's own rules, with simulated providers. Shares cover the last 30 simulated seconds.</p>
+      </div>
     </header>
     <main>
-      <section class="kpis" id="kpis"></section>
-
-      <section class="card" id="compare">
-        <h2>Three ways to survive an outage</h2>
-        <p class="sub">The same 1,440 requests (5/s interactive, 1/s batch, two tenants, three features) sent through three setups while providers fail on a schedule. Pick a metric to compare; the gateway row is highlighted throughout.</p>
-        <div class="controls"><label>Compare by</label><div id="metricSel"></div></div>
-        <div id="cmpBars"></div>
-        <div id="cmpTable"></div>
+      <section class="card" id="control" data-nav="Control room" data-fx-noreset>
+        <h2>Control room</h2>
+        <p class="sub">The same simulator, with every dial. Each provider has a <b>circuit breaker</b>: too many failures or answers that are too slow and the gateway stops sending it work, then tests it with a trickle of requests until it is healthy again.</p>
+        <div class="bar-top">
+          <div class="controls"><button type="button" class="fx-act" id="pause" aria-pressed="false">Pause</button><label for="speed">Speed</label><select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="5">5×</option><option value="10">10×</option></select><button type="button" class="fx-act" id="replay">Play the four-minute benchmark</button></div>
+          <div class="clock" id="clock">0 s</div>
+        </div>
+        <div class="provs" id="provs"></div>
+        <div class="live-grid">
+          <div>
+            <h3>Requests answered, last two minutes</h3>
+            <div id="liveChart"></div>
+            <div id="liveKey"></div>
+          </div>
+          <div>
+            <h3>What the gateway decided</h3>
+            <ol class="log" id="log" tabindex="0" aria-label="What the gateway decided" aria-live="polite" aria-relevant="additions"></ol>
+          </div>
+        </div>
+        <h3>The last requests, hop by hop</h3>
+        <div class="hops" id="hops"></div>
+        <details class="more" id="dials"><summary>Change the rules</summary>
+          <div class="dials">
+            <label>Interactive requests per second <output id="oRate"></output><input type="range" id="rate" min="1" max="20" step="1" value="5"></label>
+            <label>Failures in a row that open a breaker <output id="oFails"></output><input type="range" id="fails" min="1" max="20" step="1" value="5"></label>
+            <label>Seconds to wait before testing again <output id="oCool"></output><input type="range" id="cool" min="3" max="60" step="1" value="15"></label>
+            <label class="check"><input type="checkbox" id="hedge" checked> Race a second provider when the first takes over 2.5 s</label>
+            <button type="button" class="fx-act" id="defaults">Back to the defaults</button>
+          </div>
+        </details>
       </section>
 
-      <section class="card" id="timeline">
-        <h2>Answered requests, every 5 seconds</h2>
-        <p class="sub">Share of interactive requests answered in each 5-second window. The scripted outages are shaded: <b>alpha returns 503s</b> from 60&ndash;120&thinsp;s, <b>every provider is down</b> from 100&ndash;115&thinsp;s, and <b>alpha turns 6&thinsp;s slower</b> from 150&ndash;210&thinsp;s. Watch the direct and retry lines fall into each window while the gateway fails over and stays up.</p>
-        <div class="controls"><label for="tlSel">Show</label><select id="tlSel"></select></div>
+      <section class="card" id="benchmark" data-nav="Benchmark">
+        <h2>The recorded benchmark</h2>
+        <p class="sub">This is the real Python gateway, not the simulator. The same 1,440 requests went through three setups while providers failed on a fixed schedule. Point at the chart to read any moment.</p>
+        <div class="kpis" id="kpis"></div>
+        <div class="controls tl"><label for="tlSel">Show</label><select id="tlSel"></select></div>
         <div id="tlChart"></div>
+        <div id="tlLanes"></div>
         <div id="tlKey"></div>
+        <p class="say" id="brStats"></p>
+        <details class="more"><summary>Every breaker change, with its reason</summary><div class="controls"><label>Provider</label><div id="brSel"></div></div><div id="brTable"></div></details>
       </section>
 
-      <section class="card" id="breakers">
-        <h2>How the breaker reacted</h2>
-        <p class="sub">Every state change the gateway made on its own, with no one touching it. A breaker opens after repeated failures or a blown latency budget, waits out a cooldown, then probes with a trickle of traffic before trusting a provider again.</p>
-        <div class="readout" id="brStats"></div>
-        <div class="controls"><label>Provider</label><div id="brSel"></div></div>
-        <div id="brTable"></div>
-      </section>
-
-      <section class="card" id="cost">
-        <h2>What it cost</h2>
-        <p class="sub">Staying up is not free: failover sends some traffic to a pricier provider, and hedged requests pay for a second call that sometimes loses. The gateway spent $1.82 against $1.70 for the direct call &mdash; up 7% &mdash; and every dollar is attributed to a tenant and a feature.</p>
-        <div class="controls"><label for="costSel">Break spend down by</label><select id="costSel"></select></div>
-        <div id="costBars"></div>
-        <div class="readout" id="costNote"></div>
-      </section>
-
-      <section class="card" id="how">
-        <h2>How it works</h2>
-        <div class="prose">
-          <p>Requests come in on <code>POST /v1/chat/completions</code>, the same shape as the OpenAI API. A router picks a provider by request class: <b>interactive</b> work is answered now and hedged once if the first provider is slow; <b>batch</b> work is deferrable, so it is queued through an outage and drained when capacity returns.</p>
-          <p>Each provider carries a <b>circuit breaker</b> fed by a rolling health window in Redis, shared across every gateway replica. Five failures in a row, or a p95 latency over its budget, trips the breaker <b>open</b> and traffic skips that provider. After a cooldown the breaker goes <b>half-open</b> and a few probe requests test the water; three clean probes close it again. All of this is automatic &mdash; the state changes in the table above were made by the gateway, not by a human.</p>
-          <p class="note">The providers here are simulated, failing on a fixed schedule so the recovery logic can be measured repeatably. The numbers measure the gateway's behaviour, not any model's quality or any vendor's real uptime. Reproduce the run with <code>python -m bench.chaos --fake-redis</code> (about four minutes). The raw output is <a href="bench-v2.txt">bench-v2.txt</a> / <a href="bench-v2.json">bench-v2.json</a>.</p>
+      <section class="card split" id="cost" data-nav="Cost">
+        <h2>What staying up costs</h2>
+        <p class="sub">Failover sends some traffic to a pricier provider, and a raced request pays for a second call that sometimes loses. Every dollar is tied to a tenant and a feature, so it can be billed back.</p>
+        <p class="say" id="costNote"></p>
+        <div class="tool">
+          <div class="controls"><label>Compare by</label><div id="metricSel"></div></div>
+          <div id="cmpBars"></div>
+          <div id="cmpTable"></div>
+          <div class="controls"><label for="costSel">Split the gateway's spend by</label><select id="costSel"></select></div>
+          <div id="costBars"></div>
         </div>
       </section>
+
+      <section class="card" id="how" data-nav="How it works">
+        <h2>How it works</h2>
+        <ol class="how">
+          <li><h3>One address for every model</h3><p>Apps call one OpenAI-style endpoint and say which tenant and feature the request belongs to.</p><a href="https://github.com/umer-78/umer-78-llm-gateway/blob/main/gateway/app.py">gateway/app.py</a></li>
+          <li><h3>Watch every provider</h3><p>Each call's result and speed goes into a 30-second window in Redis, shared by every copy of the gateway.</p><a href="https://github.com/umer-78/umer-78-llm-gateway/blob/main/gateway/health.py">gateway/health.py</a></li>
+          <li><h3>Stop using a sick one</h3><p>Five failures in a row, half the window failing, or a slow p95 opens the breaker. After 15 seconds a tenth of the traffic tests it; three good answers close it.</p><a href="https://github.com/umer-78/umer-78-llm-gateway/blob/main/gateway/breaker.py">gateway/breaker.py</a></li>
+          <li><h3>Race or wait, by type of work</h3><p>A slow chat request is raced against a second provider. Batch work waits in a queue until someone can answer it.</p><a href="https://github.com/umer-78/umer-78-llm-gateway/blob/main/gateway/router.py">gateway/router.py</a></li>
+        </ol>
+        <ul class="stack" aria-label="Built with"><li>Python</li><li>FastAPI</li><li>Redis</li><li>Prometheus</li><li>Grafana</li><li>Docker</li></ul>
+        <p class="note small muted">The providers are simulated in both the benchmark and this page, so the numbers measure the recovery logic, not any vendor's uptime. Run the benchmark yourself with <code>python -m bench.chaos --fake-redis</code>. Raw output: <a href="bench-v2.txt">text</a>, <a href="bench-v2.json">JSON</a>. This page's simulator is <a href="gateway-sim.js">a port of the Python rules</a>, and a test checks that both make the same decisions.</p>
+      </section>
     </main>
-    <footer>Built by <a href="https://github.com/umer-78">Umer Hashmi</a> · Benchmark: 1,440 requests through scripted provider outages, simulated providers · <a href="data.json" download>Download the data behind this page</a></footer>
+    <footer>Built by <a href="https://github.com/umer-78">Umer Hashmi</a> · <a href="data.json" download>Download the benchmark data</a></footer>
   </div>
   <script type="module" src="app.js"></script>
   <script type="module" src="fx.js"></script>
